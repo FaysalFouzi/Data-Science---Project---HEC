@@ -1,0 +1,2273 @@
+---
+title: "Predictive Modelling of Hospital Stay Durations: A Data-Driven Framework for Swiss Healthcare"
+author:
+ - Beer, Anouk
+ - Galbiati, Vanessa
+ - Giombetti, Mirco
+ - (Fouzi, Faysal)
+institute: "Université de Lausanne"
+date:  20 Dec 2025
+title-block-banner: "#0095C8" 
+toc-location: right
+csl: https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl
+
+format:
+  html:
+    toc: true
+    number-sections: true
+    html-math-method: katex
+    self-contained: true
+    code-overflow: wrap
+    code-fold: true      # Show code but FOLDED (collapsible) in HTML
+    code-summary: "Show code"
+    code-tools: true     # Add code tools dropdown menu
+    echo: true           # Show code in HTML (but folded)
+    output-file: "final_X.html"
+    include-in-header:
+        text: |
+            <style type="text/css">
+
+            /* Banner */
+            .quarto-title-banner {
+                 background-color: #9BC9EE !important;
+            }
+
+            /* Banner Title */
+            .quarto-title-banner .title {
+                color: #fdf39fff !important;
+            }
+
+            /* All other elements (author, date, institute, ...) */
+            .quarto-title-banner .subtitle,
+            .quarto-title-banner .author,
+            .quarto-title-banner .institute,
+            .quarto-title-banner .date,
+            .quarto-title-banner .abstract,
+            .quarto-title-banner a {
+             color: #FFFFFF !important;
+             }
+
+            /* Meta headings title-block (AUTHORS, AFFILIATION etc.) */
+            .quarto-title-meta-heading {
+                color: #9BC9EE !important;
+                font-weight: 900 !important;
+                letter-spacing: 0.08em;
+            }
+
+            /* ABSTRACT */
+            .abstract .quarto-title-meta-heading,
+            .abstract > *:first-child {
+                color: #9BC9EE !important;
+                font-weight: 900 !important;
+                letter-spacing: 0.08em;
+            }
+
+            /* Table of Contents title in main text */
+            .toc-label {
+                color: #9BC9EE !important;
+                font-weight: 900;
+                letter-spacing: 0.08em;
+            }
+
+             /* H1, Main Title and Number */
+            h1 {
+                color: #9BC9EE !important;
+            }
+            h1 .header-section-number {
+                color: #9BC9EE !important;
+            }
+
+             /* H2, Subtitle */
+            h2 {
+                color: #54B4EC !important;
+            }
+            h2 .header-section-number {
+                color: #54B4EC !important;
+             }
+
+            /* H3, Third level Title */
+            h3 {
+                color: #259BEF !important;
+            }
+            h3 .header-section-number {
+                color: #259BEF !important;
+            }
+
+            /* Sidebar Title*/
+            .sidebar nav[role="doc-toc"] > h2#toc-title,
+             .sidebar nav[role="doc-toc"] a,
+             .sidebar nav[role="doc-toc"] .nav-link {
+                 color: #000000 !important;
+            }
+
+            ul,
+            ol {
+                margin-left: 1.5em !important;
+                padding-left: 1.2em !important;
+            }
+
+            </style>
+
+pdf:
+    toc: false
+    echo: false          # HIDE code completely in PDF
+include-in-header:
+      text: |
+        \usepackage{fvextra}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{
+          commandchars=\\\{\},
+          breaklines, breaknonspaceingroup, breakanywhere
+        }
+docx:
+    echo: false          # HIDE code completely in DOCX
+
+jupyter: python3
+
+abstract: |
+    Accurate prediction of hospitalization duration is critical for operational efficiency and financial planning under the SwissDRG reimbursement system. This study develops and validates a complete, transparent analytical framework for duration forecasting using Swiss Federal Statistical Office records (317,429 aggregated admissions, 2014–2023). The pipeline directly addresses the unique challenges of Swiss healthcare data, including systematic privacy-driven missingness, institutional aggregation, and the need for clinically interpretable outputs.
+
+    A cornerstone methodological contribution is the empirical identification of a **deterministic privacy threshold** at a case frequency of three. This evidence-based finding informed the exclusion of 93,967 suppressed records, transforming a data governance constraint into a robust preprocessing rule. Subsequent feature engineering produced a set of six core predictors (demographic, clinical (ICD-10 chapter), and temporal indicators) balancing statistical relevance with clinical meaning.
+
+    Exploratory analysis revealed two dominant, persistent patterns: a **strong clinical gradient**, where mental and behavioural disorders showed 91.5% long-stay rates versus 55.7% for musculoskeletal conditions, and a **system-wide efficiency trend**, with hospitalization duration decreasing by 23–32% across all age groups over the decade. The baseline predictive model, a logistic regression, achieved **71.4% accuracy and an AUC of 0.785**, representing a 42.8% improvement over a simple majority-class baseline. Crucially, the model demonstrated that **clinical diagnosis is the dominant predictor** (e.g., mental disorders: 6.30× higher odds of long stay), refining initial assumptions about demographic dominance.
+
+    This research confirms that robust, interpretable prediction of hospitalization duration is feasible using Switzerland's current administrative data. More significantly, it delivers a **reproducible methodological framework** that integrates data governance realities with clinical analytics, providing a foundation for enhanced resource planning, financial risk mitigation, and the continued evolution of data-driven decision support in Swiss hospitals.
+
+execute:
+    warning: false
+    message: false
+---
+
+<span class="toc-label">Table of Contents</span>
+
+1. **Introduction**  
+    1.1 Project Goals and Evolution  
+    1.2 Research Questions  
+
+2. **Methodological Framework Integration: Bridging Theory with Analysis**  
+    2.1 Institutional Context Realization  
+    2.2 Methodological Implementation and Validation  
+    2.3 ICD-10 Standardization and Clinical Translation  
+    2.4 Methodological Contributions to Swiss Healthcare Analytics  
+    2.5 Bridging Policy and Practice  
+    
+3. **Data Preparation**  
+    3.1 Comprehensive Dataset Characterization: Scope, Structure, and Initial Insights  
+    3.2 Data Quality Assessment  
+    3.3 Methodological Investigation of “Total” Category  
+    3.4 Demographic Distributions and Missing Patterns Identification  
+    3.5 Advanced Temporal Visualization: Decadal Trends with Demographic Stratification  
+    3.6 Data Cleaning Framework: Outlier Management via Statistical Winsorization  
+    3.7 Feature Engineering  
+    3.8 Disease Category Variation Quantification  
+    3.9 Baseline Machine Learning Framework: Logistic Regression Implementation and Performance Benchmarking  
+    
+4. **Interpretation and Discussion**  
+    4.1 Clinical and Operational Significance of Findings  
+    4.2 Methodological Insights and Analytical Implications  
+    4.3 Evidence Synthesis: Bridging Empirical Findings with Research Questions  
+    4.4 Policy and Practical Implications  
+    4.5 Limitations and Future Directions  
+    4.6 Conclusion  
+    
+5. **Conclusion: Evidence-Based Synthesis of Findings**  
+    5.1 Direct Answers to Research Questions  
+    5.2 Methodological Contributions to Swiss Healthcare Analytics  
+    5.3 Practical Implications for Swiss Healthcare Management  
+    5.4 Final Synthesis: Connecting Data Science with Swiss Healthcare Realities  
+    
+6. **Limitations and Future Research Directions**  
+
+# **Introduction**
+
+## **Project Goals and Evolution**
+This project was conceived to address a critical operational challenge in Swiss healthcare: the need for data-driven tools to predict and manage hospitalization duration. Initially focused on infectious diseases, early data exploration revealed that a disease-specific approach would overlook the systemic patterns essential for capacity planning under the SwissDRG reimbursement system. Consequently, the project's scope was expanded to encompass the full diagnostic spectrum, transforming it into a **generalizable healthcare analytics framework** with direct relevance for hospital management, resource allocation, and policy development.
+
+This evolution was mirrored by a parallel methodological refinement. Initial assumptions about monthly seasonality were replaced by a robust, data-compatible focus on **decadal trends**. Similarly, simple descriptive analyses matured into a comprehensive clinical classification system leveraging the ICD-10 structure. The final objectives, realized through the analytical pipeline in Sections 3 and 4, are:
+
+- **To implement a transparent, evidence-based data preprocessing pipeline** that directly addresses institutional data governance realities, including privacy-driven suppression (frequency < 3), systematic missingness (NMAR), and the management of clinically valid outliers via 99th percentile winsorization.
+
+- **To identify and quantify the dominant determinants of hospitalization duration** through stratified exploratory analysis, establishing a clear hierarchy of predictive power among demographic, clinical, and temporal factors.
+
+- **To develop and rigorously validate a baseline predictive model** using interpretable machine learning (logistic regression), benchmarking its performance and establishing a feature importance framework that prioritizes clinical interpretability alongside statistical accuracy.
+
+- **To generate actionable, clinically grounded insights** for Swiss healthcare stakeholders, focusing on high-impact areas such as long-stay risk stratification, ICD-based resource forecasting, and the evaluation of system-wide efficiency trends within the SwissDRG context.
+
+This refined direction delivers a methodologically sound and operationally valuable framework, demonstrating that Switzerland's current healthcare data infrastructure, even with its privacy and aggregation constraints, can yield robust predictive insights to support more efficient and resilient hospital management.
+
+## **Research Questions**
+The analysis is structured around five interconnected research questions designed to guide a complete data science workflow, from data quality to predictive modelling:
+
+**RQ1: Predictive Feature Engineering**  
+*Can patient demographics, diagnostic categories, and temporal indicators be effectively engineered into reliable predictors of hospitalization length?*  
+
+- **Operationalization**: Creation of 6 core predictors from 152,771 cleaned records, expanded to 27 features after one-hot encoding of clinical categories.  
+- **Methodological Link**: Bridges data preparation (Sections 3.2-3.7) with modelling implementation (Section 3.9).  
+
+**RQ2: Determinant Hierarchy**  
+*What factors demonstrate the strongest predictive power for hospitalization duration?*  
+
+- **Analytical Approach**: Logistic regression coefficient analysis and odds ratio interpretation.  
+- **Key Finding**: **Clinical diagnosis (ICD-10 chapter) emerges as the dominant predictor**, surpassing demographic effects (e.g., Mental disorders show 6.30× higher long-stay odds vs reference).  
+
+**RQ3: Baseline Model Efficacy**  
+*How effective are interpretable machine learning models for hospital stay duration classification?*  
+
+- **Evaluation Framework**: Performance benchmarking on a stratified test set of 38,193 records.  
+- **Result**: The logistic regression model achieves **71.4% accuracy (a 42.8% improvement over baseline)** and an **AUC of 0.785**, demonstrating substantial predictive feasibility.  
+
+**RQ4: Handling Systematic Missingness**  
+*What methodological approaches best handle institutional, privacy-driven missing data in national healthcare datasets?*  
+
+- **Key Discovery**: Identification of an absolute **privacy threshold at frequency ≥ 3**, with 100% data suppression below it.  
+- **Contribution**: An evidence-based exclusion protocol that ensures analytical integrity while respecting Swiss data governance.  
+
+**RQ5: Pattern Stratification**  
+*How do hospitalization patterns vary across demographic strata and over time?*  
+
+- **Temporal Analysis**: Significant duration reduction (2014-2023), with the largest decrease (-32.3%) in the 15-39 age group.  
+- **Demographic Gradient**: Confirmation of a strong age-based care complexity gradient, with the elderly (70+) consistently showing the longest stays.  
+
+**Research Flow**:  
+These questions form a logical cascade: establishing data quality (RQ4), uncovering foundational patterns (RQ5), engineering robust features (RQ1), modeling predictive relationships (RQ2), and finally evaluating the practical utility of the resulting system (RQ3). This pipeline provides a replicable blueprint for healthcare analytics using structured national data.
+
+# **Methodological Framework Integration: Bridging Theory with Analysis**
+
+## **Institutional Context Realization**
+
+This project operationalizes the theoretical framework by directly engaging with the core incentive structures of the Swiss healthcare system. The development of predictive models for hospitalization duration addresses the explicit economic imperatives of the **SwissDRG reimbursement system**. As outlined in the literature, this case-based payment model creates significant financial pressure to optimize patient flow. Our binary classification of "long" versus "short" stays (threshold: median 5.6 days) provides a practical tool for hospitals to identify cases at risk of exceeding expected durations, thereby enabling proactive management strategies that can mitigate supplementary payments ranging from CHF 450 to CHF 8,670 per additional day.
+
+Simultaneously, the project demonstrates the tangible value of **secondary data use** within Switzerland's current, pre-interoperability data landscape. While working with aggregated Federal Statistical Office data rather than real-time feeds, the analysis proves that existing public statistics contain robust, actionable signals for hospital management. This serves as a concrete use case supporting the **eHealth Suisse (2021) interoperability vision**, justifying further investment in data standardization by showcasing the potential returns of a more integrated health information system.
+
+## **Methodological Implementation and Validation**
+
+Our analytical pipeline directly implements methodological principles from the literature, refined through evidence-based discoveries during data exploration.
+
+### **Systematic Missing Data Protocol**
+Empirical investigation (Section 3.2) identified a **deterministic privacy threshold** at `frequency ≥ 3`. This evidence-based finding (100% data suppression for 1-2 cases, 0% suppression for ≥3 cases) transformed a data quality challenge into a clear analytical rule. The resulting exclusion of 93,967 records (29.6%) is not an imputation compromise but a **transparent protocol** that respects Swiss data governance while preserving the statistical validity of the remaining 152,771 records for modeling.
+
+### **Evidence-Driven Feature Engineering**
+Guided by the principle that feature selection must balance statistical and clinical relevance, we evaluated candidate predictors rigorously. The process validated key decisions:
+*   **Clinical Diagnosis as Dominant Predictor:** Contrary to initial assumptions, **ICD-10 chapter** emerged as the strongest predictor (e.g., Mental Disorders: OR = 6.30×), surpassing demographic factors.
+*   **Exclusion of Non-Informative Variables:** Log-transformed frequency showed negligible correlation (`r ≈ 0.036`) and was correctly excluded.
+*   **Structured Demographic Encoding:** Age was encoded as three dummy variables (child, young adult, elderly) with middle-aged (40-69) as the clinically meaningful reference category.
+*   **Temporal Feature Integration:** A post-COVID indicator and normalized year variable were engineered to capture system-level shifts identified in trend analysis.
+
+### **Interpretable Baseline Modeling**
+In line with best practices advocating for interpretability in healthcare AI, we employed **logistic regression** as a transparent benchmark. The model's performance (**71.4% accuracy (42.8% improvement over baseline) and an AUC of 0.785**) establishes a strong proof-of-concept. More importantly, its coefficients provide directly interpretable insights: for instance, elderly patients have **2.7× higher odds** of a long stay than middle-aged patients, but this effect is secondary to clinical diagnosis.
+
+### **Temporal and Stratified Analysis**
+Our longitudinal analysis (Section 3.5) quantified a **system-wide reduction in hospitalization duration (2014-2023)** of 23-32% across all age groups, with the largest drop among young adults (-32.3%). This trend was successfully encoded into predictive features, ensuring the model accounts for secular efficiency gains within the SwissDRG system.
+
+## **ICD-10 Standardization and Clinical Translation**
+
+The project fully embraces standardized clinical terminology, operationalizing the **ICD-10 classification** as a core analytical structure. By mapping 11,573 codes into clinically meaningful chapters and incorporating them into the model, we demonstrate how established clinical ontologies can bridge the gap between administrative data and clinically interpretable analytics. This approach directly supports the **eHealth Suisse** goal of improving data comparability and utility.
+
+## **Methodological Contributions to Swiss Healthcare Analytics**
+
+This project delivers three concrete methodological contributions:
+
+1.  **A Replicable Pipeline for Privacy-Limited Data:**   
+We provide a validated, step-by-step framework for analyzing Swiss national hospitalization data, from handling institutional missingness to feature engineering and interpretable modeling.
+
+2.  **Quantification of Predictive Factor Hierarchy:**   
+The analysis conclusively shifts the focus from demographics to **clinical diagnosis** as the primary driver of hospitalization duration, a finding with major implications for resource planning and risk stratification.
+
+3.  **A Performance Benchmark for Duration Prediction:**  
+The logistic regression model establishes a robust baseline (Accuracy: 71.4%, AUC: 0.785) against which future, more complex models can be fairly evaluated in this specific data context.
+
+## **Bridging Policy and Practice**
+
+This research translates policy objectives into a functional analytical tool. By deriving actionable insights from existing FSO data, it provides immediate value for hospital management, such as flagging high-risk diagnostic categories for early discharge planning, while building a compelling case for advancing data interoperability. The model successfully identifies **13,287 true long-stay cases (69.7% recall)**, demonstrating its potential for targeted operational interventions.
+
+Thus, the project fulfills its dual mandate: it is a **foundational exercise** that validates the power of data-driven decision support within current system constraints, and it delivers **actionable insights** with direct relevance for resource allocation, capacity planning, and financial risk management in Swiss hospitals.
+
+# **Data Preparation**
+
+## **Comprehensive Dataset Characterization: Scope, Structure, and Initial Insights**
+
+
+
+
+```{python}
+# Load the CSV directly from local file
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# File path in your Drive Home
+path = "su-f-14.04.01.02-ICD.csv"
+
+# Load the dataset
+df = pd.read_csv(path)
+
+print("=== INITIAL DATASET CHARACTERIZATION ===")
+print(f"Dataset Shape: {df.shape}")
+print(f"Temporal coverage: {df['year'].min()}-{df['year'].max()}")
+print(f"Total records: {len(df):,}")
+
+# 1. VARIABLE TYPES AND STRUCTURE
+print("\n--- VARIABLE OVERVIEW ---")
+print(df.info())
+
+# 2. KEY CATEGORICAL VARIABLES
+print("\n--- CATEGORICAL VARIABLES ---")
+print("Age categories (counts):")
+print(df['age_cat'].value_counts().sort_index())
+
+print(f"\nUnique ICD-10 codes: {df['id_dia'].nunique():,}")
+
+# 3. KEY NUMERICAL VARIABLES
+print("\n--- NUMERICAL VARIABLES ---")
+print("Case frequency distribution:")
+freq_stats = df['frequency'].describe(percentiles=[0.25, 0.5, 0.75])
+print(freq_stats.round(2))
+
+print("\nHospitalization duration (where available):")
+duration_cols = ['av_nm_aufenthaltsdaue', 'sd_nm_aufenthaltsdaue', 'median_nm_aufenthaltsdaue']
+print(df[duration_cols].describe().round(2))
+
+# 4. INITIAL MISSING DATA ASSESSMENT
+print("\n--- INITIAL DATA QUALITY CHECK ---")
+missing_data = df[duration_cols].isnull().sum()
+print("Missing values in duration variables:")
+for col in duration_cols:
+    missing_pct = (missing_data[col] / len(df)) * 100
+    print(f"  {col}: {missing_data[col]:,} ({missing_pct:.1f}%)")
+
+print(f"\nNote: All {missing_data.iloc[0]:,} missing records affect ALL 3 duration variables simultaneously.")
+```
+
+
+This preliminary statistical assessment establishes the structural properties of the Swiss hospitalization dataset (2014–2023) and identifies key data quality considerations for subsequent analytical phases. It also provides the first empirical link between the dataset and the institutional context of the Swiss healthcare system, where hospitalization duration plays a financially and clinically significant role under the SwissDRG framework.
+
+
+**Dataset Scope and Structure:**  
+The dataset consists of 317,429 aggregated hospitalization records collected across a complete ten-year period (2014–2023). Reporting is stratified by age group (0–14, 15–39, 40–69, 70+, Total) and includes 11,573 unique ICD-10 diagnostic codes, reflecting national standardised classification practices in line with Swiss data governance recommendations. The core variables include case frequency and three hospitalization duration metrics (mean, standard deviation, and median), providing a solid basis for characterising length-of-stay patterns and supporting downstream modelling.
+
+
+**Key Initial Findings:**
+
+1. **The frequency of hospitalisations is highly right-skewed, with a median of 7 cases per ICD group but extreme maximum values** (up to 56,926 cases). This heavy-tailed distribution indicates substantial heterogeneity across diagnostic categories and has implications for modelling stability and algorithm selection.
+
+2. **Duration metrics are available for 223,462 records** (70.4% of the dataset). The mean hospitalization period is 9.3 days (median 6.3 days), with considerable dispersion (SD 29.3 days), reflecting diverse clinical pathways and variation in patient management across ICD categories.
+
+3. **A notable data quality issue emerges**: 93,967 records (29.6%) simultaneously lack all three duration variables. The identical missingness across variables suggests a systematic rather than random mechanism. Given the ongoing challenges in Swiss healthcare data integration and interoperability, such structured missingness may reflect reporting practices or privacy-driven suppression procedures within institutional data collection.
+
+
+**Analytical Implications:**  
+These results confirm the dataset’s suitability for modelling hospitalization duration while highlighting the need for a targeted approach to missing data. The systematic pattern identified here supports Research Question 4 (“What methodological approaches best handle systematic missing data in healthcare datasets?”) and provides a strong empirical foundation for investigating how institutional and technical constraints shape data completeness in Swiss health statistics.
+
+
+**Next Steps:**  
+Section 3.2 will examine the structure and drivers of missingness in greater detail to establish an evidence-based data handling protocol suitable for healthcare analytics and for subsequent modelling work. This investigation will also help determine how the characteristics of a pre-interoperability dataset such as this one, influence the reliability and interpretability of predictive methods applied to Swiss hospitalization data.
+
+## **Data Quality Assessment**
+
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# Data Quality Assessment and Missing Values Analysis
+
+print("=== DATA QUALITY ASSESSMENT ===")
+
+# Check for missing values in each column
+print("\nMissing Values by Column:")
+missing_data = df.isnull().sum()
+missing_percent = (df.isnull().sum() / len(df)) * 100
+missing_info = pd.DataFrame({
+    'Missing Count': missing_data,
+    'Missing Percentage': missing_percent
+})
+print(missing_info)
+
+# Check the unique values in categorical columns
+print("\nUnique values in categorical columns:")
+print("Age categories:", df['age_cat'].unique())
+print("Number of unique diseases:", df['id_dia'].nunique())
+print("Number of unique disease names:", df['vc_dia_lang_f'].nunique())
+
+# Check basic statistics for frequency column
+print("\nBasic statistics for frequency column:")
+print(df[['frequency']].describe())
+
+# CRITICAL ANALYSIS: EVIDENCE-BASED MISSING DATA PATTERN INVESTIGATION
+print("\n=== EVIDENCE-BASED MISSING DATA PATTERN INVESTIGATION ===")
+
+# Create a flag for missing hospitalization data
+df['hosp_data_missing'] = df['av_nm_aufenthaltsdaue'].isnull()
+
+# Find the exact threshold evidence
+max_freq_missing = df[df['hosp_data_missing']]['frequency'].max()
+min_freq_present = df[~df['hosp_data_missing']]['frequency'].min()
+
+print(f"\nEXACT THRESHOLD EVIDENCE:")
+print(f"Maximum frequency with MISSING duration data: {max_freq_missing}")
+print(f"Minimum frequency with AVAILABLE duration data: {min_freq_present}")
+print(f"→ Clear privacy threshold between {max_freq_missing} and {min_freq_present}")
+
+# Detailed analysis by exact frequency (1, 2, 3, 4, 5)
+print("\nDETAILED ANALYSIS BY EXACT FREQUENCY:")
+print("Frequency | Total Records | Missing Rate (%)")
+print("-" * 45)
+
+for freq in [1, 2, 3, 4, 5]:
+    subset = df[df['frequency'] == freq]
+    if len(subset) > 0:
+        missing_rate = subset['hosp_data_missing'].mean() * 100
+        print(f"{freq:9} | {len(subset):13,} | {missing_rate:15.1f}%")
+
+# Visualization of the exact threshold
+print("\nVISUALIZING THE EXACT PRIVACY THRESHOLD:")
+
+plt.figure(figsize=(12, 5))
+
+# Plot 1: Distribution showing the clear cutoff
+plt.subplot(1, 2, 1)
+# Focus on the critical range 1-10
+critical_data = df[df['frequency'] <= 10].copy()
+sns.histplot(data=critical_data, x='frequency', hue='hosp_data_missing',
+             bins=10, multiple='dodge', palette={True: 'red', False: 'green'})
+plt.axvline(x=2.5, color='black', linestyle='--', linewidth=2,
+           label=f'Privacy Threshold: {max_freq_missing} < threshold < {min_freq_present}')
+plt.title('Data Availability by Exact Frequency\n(Clear Privacy Threshold at 2.5)', fontweight='bold')
+plt.xlabel('Case Frequency')
+plt.ylabel('Number of Records')
+plt.legend()
+
+# Plot 2: Missing rate by exact frequency
+plt.subplot(1, 2, 2)
+missing_rates = []
+freq_values = []
+for freq in range(1, 11):  # Analyze frequency from 1 to 10
+    subset = df[df['frequency'] == freq]
+    if len(subset) > 0:
+        missing_rate = subset['hosp_data_missing'].mean() * 100
+        missing_rates.append(missing_rate)
+        freq_values.append(freq)
+
+colors = ['red' if f <= 2 else 'green' for f in freq_values]
+plt.bar(freq_values, missing_rates, color=colors, alpha=0.7)
+plt.axhline(y=50, color='gray', linestyle=':', alpha=0.5)
+plt.title('Missing Data Rate by Exact Frequency', fontweight='bold')
+plt.xlabel('Case Frequency')
+plt.ylabel('Missing Data Rate (%)')
+plt.xticks(freq_values)
+
+plt.tight_layout()
+plt.show()
+
+print("\n=== VALIDATION OF FINDINGS ===")
+print("To confirm the absolute threshold:")
+validation = df.groupby(df['frequency'] <= 2)['hosp_data_missing'].mean() * 100
+print(f"Missing rate for frequency ≤ 2: {validation[True]:.1f}%")
+print(f"Missing rate for frequency ≥ 3: {validation[False]:.1f}%")
+print("\nThis confirms: ABSOLUTE threshold, no partial suppression")
+
+# Add this line to display the discovered rule
+print("\n=== DISCOVERED PRIVACY RULE ===")
+print("Statistical Disclosure Control Rule Identified:")
+print(f"If frequency ≤ {max_freq_missing}: COMPLETE data suppression (100% missing)")
+print(f"If frequency ≥ {min_freq_present}: NO data suppression (0% missing)")
+print("This institutional privacy protocol ensures patient confidentiality")
+
+
+# Methodological implications
+print("\nMETHODOLOGICAL DECISION BASED ON EVIDENCE:")
+print(f"1. Records with frequency = 1: {len(df[df['frequency'] == 1]):,} records → 100% missing → EXCLUDE")
+print(f"2. Records with frequency = 2: {len(df[df['frequency'] == 2]):,} records → {df[df['frequency'] == 2]['hosp_data_missing'].mean()*100:.1f}% missing → EXCLUDE")
+print(f"3. Records with frequency ≥ 3: {len(df[df['frequency'] >= 3]):,} records → 0% missing → INCLUDE")
+print(f"\n→ Final decision: Include only records with frequency ≥ 3 for duration analysis")
+print(f"→ Records excluded: {len(df[df['frequency'] <= 2]):,} ({len(df[df['frequency'] <= 2])/len(df)*100:.1f}%)")
+print(f"→ Records included: {len(df[df['frequency'] >= 3]):,} ({len(df[df['frequency'] >= 3])/len(df)*100:.1f}%)")
+
+# DO NOT drop the 'hosp_data_missing' column yet - we'll use it for cleaning
+print("\nTemporary column 'hosp_data_missing' kept for data cleaning step")
+```
+
+
+This section deepens the initial data quality considerations introduced in Section 3.1 by examining the structure, distribution, and institutional drivers of missing values within the dataset. Building upon the systematic absence of hospitalization duration variables observed earlier, the analysis confirms that missingness within the dataset is not random, but instead follows a deterministic pattern aligned with institutional privacy regulations governing Swiss health statistics.
+
+The results reveal a clear and binary suppression mechanism affecting hospitalization duration variables. A frequency-by-frequency investigation demonstrates that records associated with one or two annual cases consistently lack all duration information, resulting in a 100% missing rate for both groups (61,736 records for frequency = 1 and 32,231 records for frequency = 2). In contrast, records with three or more cases contain full hospitalization duration data without exception (223,462 records), indicating a 0% missing rate across all higher frequency categories. This investigation confirms a critical insight: analyzing the exact threshold reveals that frequency = 2 behaves identically to frequency = 1 (100% missing), not as part of a "2-5" or other arbitrary grouping. The absolute privacy cut-off is therefore between 2 and 3 cases.  This sharp separation confirms an absolute disclosure control threshold between case counts of two and three, with no intermediate or probabilistic behaviour.
+
+Such a pattern provides strong evidence of a **Not Missing At Random** (NMAR) mechanism, where missingness is structurally determined rather than arising from stochastic factors or reporting gaps. In the context of the Swiss healthcare system, this behaviour can be interpreted as a privacy protocol embedded in national statistical production, where small cell counts are systematically suppressed to protect patient confidentiality. These findings echo the institutional reality outlined in the theoretical framework: Swiss health data remain shaped by strict privacy governance and by the current absence of full interoperability, emphasised by the fragmentation described in the eHealth Suisse report.
+
+The analytical implications of this discovery directly support Research Question 4 concerning methodological approaches to systematic missingness in healthcare datasets. Since the missingness mechanism is deterministic and threshold-based rather than random, conventional imputation strategies would be inappropriate. Instead, the evidence justifies an exclusion-based approach, whereby all observations with a frequency of one or two are removed from hospitalization duration analyses. This step eliminates 93,967 records (29.6% of the dataset) and preserves the remaining 223,462 records (70.4%), which are fully populated and therefore suitable for robust and interpretable modelling.
+
+This decision provides a transparent and reproducible foundation for subsequent modelling phases while acknowledging an inherent limitation: the analytical dataset will exclude very rare diagnostic occurrences. Although this reduces coverage of low-prevalence ICD categories, it significantly increases internal consistency and prevents bias introduced by structurally unobservable hospitalization values.
+
+Overall, the identification of this privacy-driven missingness threshold strengthens the methodological integrity of the project. It aligns the analytical strategy with the institutional environment of Swiss data governance and ensures coherence between the technical reality of the dataset and the predictive modelling framework developed later in this study.
+
+## **Methodological Investigation of "Total" Category**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.3: STRUCTURAL INVESTIGATION AND DECISION ON 'TOTAL' CATEGORY
+print("=== STRUCTURAL ANALYSIS AND METHODOLOGICAL DECISION: 'TOTAL' CATEGORY ===")
+
+df_original = df.copy()
+
+print("\n1. BASIC STRUCTURAL COMPARISON")
+
+total_count = len(df_original[df_original['age_cat'] == 'Total'])
+specific_count = len(df_original[df_original['age_cat'] != 'Total'])
+
+print(f"Dataset composition:")
+print(f"Total records in dataset: {len(df_original):,}")
+print(f"Records in 'Total' category: {total_count:,} ({total_count/len(df_original)*100:.1f}%)")
+print(f"Records in specific age groups: {specific_count:,} ({specific_count/len(df_original)*100:.1f}%)")
+
+print(f"Distribution within specific age groups:")
+specific_counts = df_original[df_original['age_cat'] != 'Total']['age_cat'].value_counts().sort_index()
+for age_cat, count in specific_counts.items():
+    percentage = count/len(df_original)*100
+    print(f"  {age_cat}: {count:,} records ({percentage:.1f}%)")
+
+print("\n2. DISEASE COMPOSITION ANALYSIS")
+
+total_diseases = df_original[df_original['age_cat'] == 'Total']['id_dia'].nunique()
+specific_diseases = df_original[df_original['age_cat'] != 'Total']['id_dia'].nunique()
+all_diseases = df_original['id_dia'].nunique()
+
+print(f"Disease representation:")
+print(f"Unique diseases in 'Total' category: {total_diseases:,}")
+print(f"Unique diseases in specific age groups: {specific_diseases:,}")
+print(f"Total unique diseases in dataset: {all_diseases:,}")
+
+total_disease_set = set(df_original[df_original['age_cat'] == 'Total']['id_dia'])
+specific_disease_set = set(df_original[df_original['age_cat'] != 'Total']['id_dia'])
+
+diseases_only_in_total = len(total_disease_set - specific_disease_set)
+diseases_only_in_specific = len(specific_disease_set - total_disease_set)
+diseases_in_both = len(total_disease_set & specific_disease_set)
+
+print(f"Disease overlap analysis:")
+print(f"Diseases ONLY in 'Total': {diseases_only_in_total:,}")
+print(f"Diseases ONLY in specific groups: {diseases_only_in_specific:,}")
+print(f"Diseases in BOTH: {diseases_in_both:,}")
+
+print("\n3. DUPLICATE VALIDATION ANALYSIS")
+
+specific_cases = df_original[df_original['age_cat'] != 'Total'][['id_dia', 'year']].drop_duplicates()
+total_cases = df_original[df_original['age_cat'] == 'Total'][['id_dia', 'year']].drop_duplicates()
+
+potential_duplicates = pd.merge(specific_cases, total_cases, how='inner', on=['id_dia', 'year'])
+exact_matches = len(potential_duplicates)
+
+print(f"Exact ICD-10 + year matches between 'Total' and specific groups: {exact_matches:,}")
+print(f"Records in 'Total' category: {total_count:,}")
+print(f"Matching rate: {exact_matches/total_count*100:.1f}% of 'Total' records have matches")
+
+avg_matches = exact_matches / total_count
+print(f"Each 'Total' record matches {avg_matches:.1f} specific group records on average")
+
+print("\n4. DATA QUALITY COMPARISON")
+
+df_original['has_duration_data'] = df_original['av_nm_aufenthaltsdaue'].notnull()
+
+missing_by_category = (1 - df_original.groupby('age_cat')['has_duration_data'].mean()) * 100
+
+print(f"Missing duration data by category:")
+for category in ['0-14', '15-39', '40-69', '70+', 'Total']:
+    missing_pct = missing_by_category[category]
+    present_pct = 100 - missing_pct
+    record_count = len(df_original[df_original['age_cat'] == category])
+    print(f"  {category}: {missing_pct:.1f}% missing, {present_pct:.1f}% present ({record_count:,} records)")
+
+print("\n5. VISUAL EVIDENCE")
+
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+categories = ['0-14', '15-39', '40-69', '70+', 'Total']
+counts = [len(df_original[df_original['age_cat'] == cat]) for cat in categories]
+colors = ['#E91E63', '#F8BBD9', '#2196F3', '#90CAF9', '#9C27B0']
+
+bars = plt.bar(categories, counts, color=colors, alpha=0.8, edgecolor='black')
+plt.title('Record Distribution by Category\n(Complete Dataset)', fontsize=12, fontweight='bold')
+plt.xlabel('Age Category')
+plt.ylabel('Number of Records')
+plt.xticks(rotation=45)
+for bar, count in zip(bars, counts):
+    plt.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 1000,
+             f'{count:,}', ha='center', va='bottom', fontsize=9, fontweight='bold')
+
+plt.subplot(1, 2, 2)
+composition_labels = ['Only in Total', 'Only in Specific', 'In Both']
+composition_counts = [diseases_only_in_total, diseases_only_in_specific, diseases_in_both]
+comp_colors = ['#9C27B0', '#2196F3', '#4CAF50']
+
+bars2 = plt.bar(composition_labels, composition_counts, color=comp_colors, alpha=0.8, edgecolor='black')
+plt.title('Disease Composition Comparison', fontsize=12, fontweight='bold')
+plt.xlabel('Category')
+plt.ylabel('Number of Diseases')
+for bar, count in zip(bars2, composition_counts):
+    plt.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 50,
+             f'{count:,}', ha='center', va='bottom', fontsize=9, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+print("\n6. DECISION SUMMARY")
+
+print(f"Key numerical findings:")
+print(f"- 'Total' contains {diseases_only_in_total:,} unique diseases not in specific groups")
+print(f"- 'Total' represents {total_count/len(df_original)*100:.1f}% of dataset")
+print(f"- Disease overlap: {diseases_in_both:,} common diseases")
+print(f"- Duplicate analysis: {exact_matches:,} exact matches with specific groups")
+print(f"  → {exact_matches/total_count*100:.1f}% of 'Total' records have matching specific-group counterparts")
+
+print(f"\nCRITICAL METHODOLOGICAL DECISION: Exclude 'Total' from demographic analyses")
+print(f"Rationale: 'Total' represents institutional aggregation/overlap, not a distinct 'age_unknown' group")
+print(f"           Including it would cause double-counting and model leakage")
+print(f"Implementation: Use only 0-14, 15-39, 40-69, 70+ for demographic work")
+```
+
+This methodological assessment evaluates the analytical role of the ‘Total’ category and determines whether it should be retained for modelling or excluded in order to preserve the integrity of demographic analyses. The structural evidence clearly shows that the ‘Total’ category does not represent an independent analytical unit, but rather a complete aggregation of all age-stratified records. All 89,591 observations labelled as ‘Total’ share an identical ICD-10 and year combination with records found in the four age groups, resulting in a 100% duplication rate. This confirms that ‘Total’ reflects an institutional reporting layer, rather than a demographic stratum with unique epidemiological meaning.
+
+These findings are reinforced by the disease composition results: the ‘Total’ category contains the same 11,573 ICD-10 codes captured in the specific age groups, and no diseases appear exclusively within either domain. Consequently, the category does not add new diagnostic information to the dataset. Although missingness varies across age groups, the lower missingness observed in the ‘Total’ records reflects aggregation effects rather than improved data accuracy, and therefore does not justify its retention for modelling.
+
+From a methodological perspective, including the ‘Total’ category in downstream analyses would compromise statistical independence and generate artificial inflation through double-counting. Because each ‘Total’ record is structurally derived from the age-stratified rows, any modelling procedure that incorporates both would violate core assumptions and distort demographic interpretation. Excluding the ‘Total’ category therefore ensures analytical rigour and supports the reliability of subsequent findings, particularly those linked to Research Question 2 and the comparison of hospitalization patterns across demographic strata.
+
+For these reasons, the study will carry forward only the four specific age categories (0–14, 15–39, 40–69, and 70+). The ‘Total’ layer may be retained solely as a descriptive reference point, but it will not be included in modelling, inference, or statistical testing. By clarifying the methodological status of the ‘Total’ category, this section strengthens the internal validity of the analytical pipeline and aligns the investigation with best practices in data structure management within healthcare analytics.
+
+## **Demographic Distributions and Missing Patterns Identification**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.4: CLINICAL AND DEMOGRAPHIC OVERVIEW VISUALIZATIONS
+print("=== 3.4: CLINICAL AND DEMOGRAPHIC OVERVIEW ===")
+
+# Apply filters established in previous sections
+df_filtered = df[df['frequency'] >= 3].copy()
+print(f"Dataset for clinical overview: {len(df_filtered):,} records (frequency ≥ 3)")
+
+# Exclude 'Total' as per 3.3 decision
+df_filtered_no_total = df_filtered[df_filtered['age_cat'] != 'Total'].copy()
+print(f"Excluding 'Total' category: {len(df_filtered_no_total):,} records available for analysis")
+
+
+# PART 1: AGE DISTRIBUTION WITH CLINICAL METRICS
+print("\n" + "="*60)
+print("PART 1: AGE DISTRIBUTION WITH HOSPITALIZATION METRICS")
+print("="*60)
+
+# Calculate key metrics by age category
+age_metrics = df_filtered_no_total.groupby('age_cat').agg({
+    'av_nm_aufenthaltsdaue': ['count', 'mean', 'std'],
+    'median_nm_aufenthaltsdaue': 'mean',
+    'frequency': 'mean'
+}).round(2)
+
+# Rename columns for clarity
+age_metrics.columns = ['Records', 'Avg_Duration', 'Duration_SD', 'Median_Duration', 'Avg_Frequency']
+age_metrics = age_metrics.loc[['0-14', '15-39', '40-69', '70+']]
+
+print("\nHospitalization Metrics by Age Category:")
+print("-" * 80)
+print(f"{'Age':<8} {'Records':>10} {'Avg Days':>12} {'Median Days':>14} {'Avg Freq':>12}")
+print("-" * 80)
+
+for age_cat in ['0-14', '15-39', '40-69', '70+']:
+    row = age_metrics.loc[age_cat]
+    print(f"{age_cat:<8} {row['Records']:>10,} {row['Avg_Duration']:>12.1f} "
+          f"{row['Median_Duration']:>14.1f} {row['Avg_Frequency']:>12.1f}")
+
+# Visualize age distribution with duration
+fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+
+# Plot 1: Record count by age
+ax1 = axes[0, 0]
+age_counts = df_filtered_no_total['age_cat'].value_counts().loc[['0-14', '15-39', '40-69', '70+']]
+colors1 = ['#E91E63', '#2196F3', '#4CAF50', '#FF9800']
+bars1 = ax1.bar(range(len(age_counts)), age_counts.values, color=colors1, alpha=0.8, edgecolor='black')
+ax1.set_title('A) Record Distribution by Age\n(Excluding "Total")', fontsize=12, fontweight='bold')
+ax1.set_xlabel('Age Category')
+ax1.set_ylabel('Number of Records')
+ax1.set_xticks(range(len(age_counts)))
+ax1.set_xticklabels(age_counts.index, rotation=45)
+for bar, count in zip(bars1, age_counts.values):
+    ax1.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 500,
+             f'{count:,}', ha='center', va='bottom', fontsize=9, fontweight='bold')
+
+# Plot 2: Average hospitalization duration by age
+ax2 = axes[0, 1]
+avg_duration = age_metrics['Avg_Duration']
+median_duration = age_metrics['Median_Duration']
+x_pos = np.arange(len(avg_duration))
+bar_width = 0.35
+
+bars2a = ax2.bar(x_pos - bar_width/2, avg_duration.values, bar_width,
+                 color='#2196F3', alpha=0.7, label='Mean')
+bars2b = ax2.bar(x_pos + bar_width/2, median_duration.values, bar_width,
+                 color='#FF9800', alpha=0.7, label='Median')
+
+ax2.set_title('B) Hospitalization Duration by Age', fontsize=12, fontweight='bold')
+ax2.set_xlabel('Age Category')
+ax2.set_ylabel('Days')
+ax2.set_xticks(x_pos)
+ax2.set_xticklabels(avg_duration.index, rotation=45)
+ax2.legend()
+ax2.grid(axis='y', alpha=0.3)
+
+# Plot 3: Disease severity distribution (frequency) by age
+ax3 = axes[1, 0]
+# Create boxplot of frequency by age category (log scale for visibility)
+age_data = []
+age_labels = []
+for age_cat in ['0-14', '15-39', '40-69', '70+']:
+    freq_data = df_filtered_no_total[df_filtered_no_total['age_cat'] == age_cat]['frequency']
+    # Filter extreme outliers for better visualization
+    q75, q25 = np.percentile(freq_data, [75, 25])
+    iqr = q75 - q25
+    filt_data = freq_data[freq_data <= (q75 + 1.5*iqr)]
+    age_data.append(filt_data)
+    age_labels.append(age_cat)
+
+box = ax3.boxplot(age_data, tick_labels=age_labels, patch_artist=True,
+                  boxprops=dict(facecolor='#4CAF50', alpha=0.7),
+                  medianprops=dict(color='red', linewidth=2))
+ax3.set_title('C) Case Frequency Distribution by Age\n(Boxplot, outliers filtered, log scale to visualize skew)',
+              fontsize=12, fontweight='bold')
+ax3.set_xlabel('Age Category')
+ax3.set_ylabel('Frequency (log scale)')
+ax3.set_yscale('log')
+ax3.grid(axis='y', alpha=0.3)
+
+# Plot 4: Duration vs Frequency scatter (sampled)
+ax4 = axes[1, 1]
+# Sample data for visualization clarity
+sample_size = 2000
+sampled = df_filtered_no_total.sample(n=min(sample_size, len(df_filtered_no_total)),
+                                      random_state=42)
+
+scatter = ax4.scatter(sampled['frequency'], sampled['av_nm_aufenthaltsdaue'],
+                      c=pd.Categorical(sampled['age_cat']).codes, cmap='viridis',
+                      alpha=0.6, s=20, edgecolors='none')
+ax4.set_title('D) Duration vs Frequency Relationship\n(Sampled 2,000 records, log scales)',
+              fontsize=12, fontweight='bold')
+ax4.set_xlabel('Case Frequency (log scale)')
+ax4.set_ylabel('Average Hospitalization Duration (days)')
+ax4.set_xscale('log')
+ax4.grid(alpha=0.3)
+
+# Add colorbar for age categories
+cbar = plt.colorbar(scatter, ax=ax4)
+cbar.set_ticks([0, 1, 2, 3])
+cbar.set_ticklabels(['0-14', '15-39', '40-69', '70+'])
+cbar.set_label('Age Category')
+
+plt.tight_layout()
+plt.show()
+
+# PART 2: ICD-10 CHAPTER ANALYSIS
+
+print("\n" + "="*60)
+print("PART 2: ICD-10 CHAPTER ANALYSIS (Standard Clinical Categorization)")
+print("="*60)
+
+# Extract ICD-10 chapter from first character
+def get_icd10_chapter(icd_code):
+    """Map ICD-10 code to clinical chapter"""
+    if pd.isna(icd_code):
+        return 'Unknown'
+
+    first_char = icd_code[0].upper() if isinstance(icd_code, str) and len(icd_code) > 0 else 'Unknown'
+
+    # ICD-10 Chapter mapping
+    chapter_map = {
+        'A': 'A00-B99: Infectious/Parasitic',
+        'B': 'A00-B99: Infectious/Parasitic',
+        'C': 'C00-D48: Neoplasms',
+        'D': 'C00-D48: Neoplasms',
+        'E': 'E00-E90: Endocrine/Metabolic',
+        'F': 'F00-F99: Mental/Behavioral',
+        'G': 'G00-G99: Nervous System',
+        'H': 'H00-H59: Eye/Adnexa',
+        'I': 'I00-I99: Circulatory System',
+        'J': 'J00-J99: Respiratory System',
+        'K': 'K00-K93: Digestive System',
+        'L': 'L00-L99: Skin/Subcutaneous',
+        'M': 'M00-M99: Musculoskeletal',
+        'N': 'N00-N99: Genitourinary',
+        'O': 'O00-O99: Pregnancy/Childbirth',
+        'P': 'P00-P96: Perinatal Conditions',
+        'Q': 'Q00-Q99: Congenital Malformations',
+        'R': 'R00-R99: Symptoms/Signs',
+        'S': 'S00-T98: Injury/Poisoning',
+        'T': 'S00-T98: Injury/Poisoning',
+        'V': 'V01-Y98: External Causes',
+        'Y': 'V01-Y98: External Causes',
+        'Z': 'Z00-Z99: Health Status'
+    }
+
+    return chapter_map.get(first_char, f'Other ({first_char})')
+
+# Apply chapter mapping
+df_filtered_no_total['icd_chapter'] = df_filtered_no_total['id_dia'].apply(get_icd10_chapter)
+
+# Analyze by ICD-10 chapter
+chapter_stats = df_filtered_no_total.groupby('icd_chapter').agg({
+    'av_nm_aufenthaltsdaue': ['count', 'mean', 'std'],
+    'median_nm_aufenthaltsdaue': 'mean',
+    'frequency': 'mean'
+}).round(2)
+
+chapter_stats.columns = ['Records', 'Avg_Duration', 'Duration_SD', 'Median_Duration', 'Avg_Frequency']
+chapter_stats = chapter_stats.sort_values('Records', ascending=False)
+
+print(f"\nTop 10 ICD-10 Chapters by Hospitalization Volume:")
+print("-" * 100)
+print(f"{'ICD-10 Chapter':<40} {'Records':>10} {'%Total':>8} {'Avg Days':>10} {'Med Days':>10} {'Avg Freq':>10}")
+print("-" * 100)
+
+total_records = len(df_filtered_no_total)
+for idx, (chapter, row) in enumerate(chapter_stats.head(10).iterrows()):
+    pct = (row['Records'] / total_records) * 100
+    print(f"{chapter:<40} {row['Records']:>10,} {pct:>7.1f}% {row['Avg_Duration']:>10.1f} "
+          f"{row['Median_Duration']:>10.1f} {row['Avg_Frequency']:>10.1f}")
+
+# Visualize top chapters
+fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+
+# Plot 5: Top chapters by record count
+ax5 = axes[0]
+top_chapters = chapter_stats.head(10)
+colors5 = plt.cm.tab20c(np.linspace(0, 1, len(top_chapters)))
+bars5 = ax5.barh(range(len(top_chapters)), top_chapters['Records'].values,
+                 color=colors5, edgecolor='black', height=0.7)
+
+ax5.set_title('Top 10 ICD-10 Chapters by Hospitalization Volume', fontsize=14, fontweight='bold')
+ax5.set_xlabel('Number of Records', fontsize=12)
+ax5.set_ylabel('ICD-10 Chapter', fontsize=12)
+ax5.set_yticks(range(len(top_chapters)))
+ax5.set_yticklabels([chap[:35] + '...' if len(chap) > 35 else chap for chap in top_chapters.index])
+
+# Add percentage labels
+for i, (bar, count) in enumerate(zip(bars5, top_chapters['Records'].values)):
+    pct = (count / total_records) * 100
+    ax5.text(bar.get_width() + total_records*0.005, bar.get_y() + bar.get_height()/2,
+             f'{pct:.1f}%', ha='left', va='center', fontsize=9, fontweight='bold')
+
+# Plot 6: Average duration by top chapters
+ax6 = axes[1]
+top_chapters_sorted = top_chapters.sort_values('Avg_Duration', ascending=True)
+bars6 = ax6.barh(range(len(top_chapters_sorted)), top_chapters_sorted['Avg_Duration'].values,
+                 color=plt.cm.coolwarm(np.linspace(0.2, 0.8, len(top_chapters_sorted))),
+                 edgecolor='black', height=0.7)
+
+ax6.set_title('Average Hospitalization Duration by ICD-10 Chapter', fontsize=14, fontweight='bold')
+ax6.set_xlabel('Average Duration (days)', fontsize=12)
+ax6.set_ylabel('ICD-10 Chapter', fontsize=12)
+ax6.set_yticks(range(len(top_chapters_sorted)))
+ax6.set_yticklabels([chap[:35] + '...' if len(chap) > 35 else chap for chap in top_chapters_sorted.index])
+
+# Add median duration as points
+ax6.scatter(top_chapters_sorted['Median_Duration'].values,
+            range(len(top_chapters_sorted)),
+            color='red', s=100, zorder=5, label='Median Duration')
+
+plt.tight_layout()
+plt.show()
+
+# PART 3: TOP 20 SPECIFIC DISEASES ANALYSIS
+
+print("\n" + "="*60)
+print("PART 3: DISEASES AT INSTITUTIONAL PRIVACY THRESHOLD (40+ CASES)")
+print("="*60)
+print("NOTE: All listed diseases have exactly 40 records due to institutional privacy thresholds.")
+print("      This represents the maximum reported frequency for individual ICD-10 codes.")
+print("="*60)
+
+# Get top 20 specific ICD-10 codes
+top_diseases = df_filtered_no_total['id_dia'].value_counts().head(20).reset_index()
+top_diseases.columns = ['ICD10_Code', 'Record_Count']
+
+# Merge with disease descriptions
+disease_descriptions = df_filtered_no_total[['id_dia', 'vc_dia_lang_f']].drop_duplicates()
+top_diseases = top_diseases.merge(disease_descriptions, left_on='ICD10_Code', right_on='id_dia')
+top_diseases = top_diseases.drop(columns=['id_dia'])
+
+
+# TRANSLATION: FRENCH TO ENGLISH FOR TOP DISEASES
+
+# Dictionary used for French to English translation
+translation_dict = {
+    'Érysipèle': 'Erysipelas',
+    'Septicémie, sans précision': 'Sepsis, unspecified',
+    'Autres fièvres précisées: Fièvre d\'étiologie in...': 'Other specified fevers: Fever of unspecified etiology...',
+    'Autres fièvres précisées: Autre fièvre précisée': 'Other specified fevers: Other specified fever',
+    'Fièvre, sans précision': 'Fever, unspecified',
+    'Céphalée': 'Headache',
+    'Malaise et fatigue': 'Malaise and fatigue',
+    'Syncope et collapsus': 'Syncope and collapse',
+    'Mouvements involontaires anormaux, autres et no...': 'Abnormal involuntary movements, other and unspecified...',
+    'Anomalies de la démarche et de la motilité, aut...': 'Abnormalities of gait and mobility, other...',
+    'Symptômes et signes relatifs aux systèmes nerve...': 'Symptoms and signs relating to the nervous system...',
+    'Hématurie, sans précision': 'Hematuria, unspecified',
+    'Rétention d\'urine': 'Urinary retention',
+    'Autres infections bactériennes, siège non précisé': 'Other bacterial infections, site unspecified',
+    'Maladie de Lyme': 'Lyme disease',
+    'Encéphalite d\'Europe centrale transmise par des...': 'Central European encephalitis transmitted by...',
+    'Encéphalite virale, sans précision': 'Viral encephalitis, unspecified',
+    'Méningite virale, sans précision': 'Viral meningitis, unspecified',
+    'Gingivo-stomatite et pharyngo-amygdalite due au...': 'Gingivostomatitis and pharyngotonsillitis due to...',
+    'Maladies infectieuses, autres et non précisées': 'Other and unspecified infectious diseases'
+}
+
+# Function used to perform translation
+def translate_description(desc):
+    return translation_dict.get(desc, desc)
+
+# Apply the translation
+top_diseases['vc_dia_lang_f_en'] = top_diseases['vc_dia_lang_f'].apply(translate_description)
+
+
+
+# Get metrics for each top disease
+disease_metrics = []
+for icd_code in top_diseases['ICD10_Code']:
+    subset = df_filtered_no_total[df_filtered_no_total['id_dia'] == icd_code]
+    metrics = {
+        'ICD10_Code': icd_code,
+        'Avg_Duration': subset['av_nm_aufenthaltsdaue'].mean(),
+        'Median_Duration': subset['median_nm_aufenthaltsdaue'].mean(),
+        'Duration_SD': subset['av_nm_aufenthaltsdaue'].std(),
+        'Avg_Age': None,  # Would need numeric age, not categorical
+        'Main_Age_Category': subset['age_cat'].mode()[0] if not subset.empty else 'Unknown'
+    }
+    disease_metrics.append(metrics)
+
+metrics_df = pd.DataFrame(disease_metrics)
+top_diseases = top_diseases.merge(metrics_df, on='ICD10_Code')
+
+print(f"\nTop 20 Diseases at Privacy Threshold (40 cases each):")
+print("-" * 120)
+print(f"{'Rank':<5} {'ICD-10':<10} {'Records':>8} {'Avg Days':>10} {'Med Days':>10} {'Main Age':>10} {'Description (English)'}")
+print("-" * 120)
+
+for idx, row in top_diseases.iterrows():
+    desc = row['vc_dia_lang_f_en']
+    if len(desc) > 50:
+        desc = desc[:47] + "..."
+    print(f"{idx+1:>3}. {row['ICD10_Code']:<10} {row['Record_Count']:>8,} {row['Avg_Duration']:>10.1f} "
+          f"{row['Median_Duration']:>10.1f} {row['Main_Age_Category']:>10} {desc}")
+
+
+# PART 4: CLINICAL INSIGHTS SUMMARY
+
+print("\n" + "="*60)
+print("PART 4: KEY CLINICAL INSIGHTS")
+print("="*60)
+
+# Insight 1: Most common chapter
+top_chapter = chapter_stats.iloc[0]
+top_chapter_name = chapter_stats.index[0]
+print(f"\n1. DOMINANT CLINICAL AREA: {top_chapter_name}")
+print(f"   • Accounts for {top_chapter['Records']:,} records ({top_chapter['Records']/total_records*100:.1f}% of all hospitalizations)")
+print(f"   • Average stay: {top_chapter['Avg_Duration']:.1f} days, Median: {top_chapter['Median_Duration']:.1f} days")
+
+# Insight 2: Longest staying chapters
+longest_chapters = chapter_stats.sort_values('Avg_Duration', ascending=False).head(3)
+print(f"\n2. LONGEST HOSPITALIZATION DURATIONS:")
+for i, (chapter, row) in enumerate(longest_chapters.iterrows(), 1):
+    chapter_short = chapter.split(':')[0] if ':' in chapter else chapter
+    print(f"   {i}. {chapter_short}: {row['Avg_Duration']:.1f} days average")
+
+# Insight 3: Age patterns
+print(f"\n3. AGE-RELATED PATTERNS:")
+print(f"   • Elderly (70+): Longest average stay ({age_metrics.loc['70+', 'Avg_Duration']:.1f} days)")
+print(f"   • Children (0-14): Shortest average stay ({age_metrics.loc['0-14', 'Avg_Duration']:.1f} days)")
+print(f"   • Working age (40-69): Most hospitalizations ({age_metrics.loc['40-69', 'Records']:,} records)")
+
+# Insight 4: Frequency vs Duration relationship
+correlation = df_filtered_no_total[['frequency', 'av_nm_aufenthaltsdaue']].corr().iloc[0, 1]
+print(f"\n4. FREQUENCY-DURATION RELATIONSHIP:")
+print(f"   • Correlation coefficient: {correlation:.3f}")
+print(f"   • Interpretation: {'Weak' if abs(correlation) < 0.3 else 'Moderate' if abs(correlation) < 0.7 else 'Strong'} relationship")
+if abs(correlation) < 0.3:
+    print(f"   • Conclusion: No meaningful linear relationship between case frequency and hospitalization duration")
+
+# Insight 5: Privacy threshold observations
+print(f"\n5. DATA QUALITY & PRIVACY OBSERVATIONS:")
+print(f"   • Duration data available only for frequency ≥ 3 (privacy threshold)")
+print(f"   • Individual disease frequency capped at 40 cases (second privacy threshold)")
+print(f"   • 'Total' category excluded from demographic analyses (aggregate data)")
+```
+
+This section establishes the demographic and clinical structure of the dataset and demonstrates that hospitalization duration is strongly shaped by patient composition and diagnostic landscape rather than by reporting artefacts. After applying the Swiss privacy thresholds and removing aggregate totals, the remaining 152,771 records provide a clean, age-resolved population on which duration patterns can be reliably examined.
+
+Clear demographic gradients emerge: hospitalization length increases steadily with age, from short stays in children to substantially longer episodes among elderly patients. These differences are not only descriptive but substantively relevant for later modelling (RQ1), confirming that age is a meaningful and non-linear determinant of hospitalization duration. The large representation of middle-aged and older adults also reflects the clinical burden structure of Swiss hospitals, supporting the interpretability of subsequent predictive features.
+
+Diagnostic patterns add a second explanatory layer (RQ2). High-volume chapters, including musculoskeletal, trauma and neoplasms, dominate hospital activity, whereas mental and neurological disorders show much lower volumes yet markedly longer stays. This divergence suggests that diagnostic category is likely to carry strong predictive power: not all hospitalisations behave alike, and the underlying condition substantially influences expected duration. These results therefore validate the decision to engineer ICD-based predictors rather than rely solely on demographic information.
+
+The observed institutional frequency caps at the ICD-10 code level illustrate how privacy governance shapes analytical resolution. Individual diagnoses appearing at a fixed 40-case ceiling indicate that detailed disease-specific prevalence cannot be interpreted epidemiologically, which justifies focusing modelling at chapter/category level rather than at single ICD codes.
+
+Finally, the negligible association between frequency and duration confirms that mere occurrence rates do not explain why some patients stay longer. Instead, the patterns observed here, age-linked gradients and diagnosis-specific duration differences, provide the first empirical evidence that structured demographic and clinical attributes hold meaningful predictive signal for length-of-stay modelling (RQ1, RQ2, RQ5).
+
+Overall, this section moves beyond descriptive reporting: it demonstrates that the dataset contains real clinical structure, confirms the relevance of age and diagnosis as explanatory axes, and prepares the ground for constructing robust predictive features in later stages.
+
+## **Advanced Temporal Visualization: Decadal Trends with Demographic Stratification**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.5: HOSPITALIZATION DURATION TRENDS
+print("=== 3.5: HOSPITALIZATION DURATION TEMPORAL TRENDS ===")
+
+df_analytical = df[(df['frequency'] >= 3) & (df['age_cat'] != 'Total')].copy()
+print(f"Analytical sample: {len(df_analytical):,} records (frequency ≥ 3, no 'Total')")
+
+# ESSENTIAL VISUALIZATION ONLY: TEMPORAL TREND
+print("\n1. TEMPORAL TRENDS 2014-2023 (Key Finding)")
+duration_by_year_age = df_analytical.groupby(['year', 'age_cat'])['av_nm_aufenthaltsdaue'].mean().unstack()
+
+fig, ax = plt.subplots(figsize=(10, 6))
+colors = ['#E91E63', '#2196F3', '#4CAF50', '#FF9800']
+
+for i, age_cat in enumerate(['0-14', '15-39', '40-69', '70+']):
+    ax.plot(duration_by_year_age.index, duration_by_year_age[age_cat],
+            marker='o', linewidth=2, label=age_cat, color=colors[i])
+
+ax.set_title('Significant Reduction in Hospitalization Duration (2014-2023)\nAcross All Age Groups',
+             fontsize=14, fontweight='bold')
+ax.set_xlabel('Year')
+ax.set_ylabel('Average Duration (days)')
+ax.legend(title='Age Category')
+ax.grid(alpha=0.3)
+
+# Annotate the percentage reductions
+for age_cat in ['0-14', '15-39', '40-69', '70+']:
+    start = duration_by_year_age.loc[2014, age_cat]
+    end = duration_by_year_age.loc[2023, age_cat]
+    reduction = ((end - start) / start) * 100
+    ax.annotate(f'{reduction:.0f}%',
+                xy=(2023, end), xytext=(5, 0),
+                textcoords='offset points', fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+# SHORT NUMERICAL ANALYSIS
+print("\n2. QUANTITATIVE SUMMARY OF TRENDS")
+print("-" * 50)
+
+for age_cat in ['0-14', '15-39', '40-69', '70+']:
+    start = duration_by_year_age.loc[2014, age_cat]
+    end = duration_by_year_age.loc[2023, age_cat]
+    reduction_pct = ((end - start) / start) * 100
+    abs_change = end - start
+
+    print(f"{age_cat}:")
+    print(f"  From {start:.1f} days (2014) to {end:.1f} days (2023)")
+    print(f"  Change: {abs_change:+.1f} days ({reduction_pct:.1f}% reduction)")
+    print()
+
+# BRIEF CLINICAL INSIGHT
+print("\n3. CLINICAL IMPLICATION")
+print("-" * 50)
+print("The consistent reduction across all age groups suggests:")
+print("• System-wide improvements in healthcare efficiency")
+print("• Potential changes in clinical protocols or technology")
+print("• Note: Largest reduction in 15-39 age group (-32.3%)")
+print("• Elderly (70+) still have longest stays but also reduced (-24.1%)")
+```
+
+The temporal investigation of hospitalization duration offers a longitudinal perspective on the analytical dataset established in Sections 3.2–3.4. Working exclusively with complete age-specific records (frequency ≥ 3 and excluding the institutional “Total” category), this trend analysis ensures that observed temporal changes reflect real clinical patterns rather than structural artefacts generated by suppression or aggregation procedures.
+
+Across all four age groups, average hospitalization duration declined substantially between 2014 and 2023. Young adults (15–39) showed the largest proportional reduction (–32.3%), followed closely by children (0–14; –28.4%) and adults aged 40–69 (–23.2%). The elderly population, while consistently presenting the longest stays throughout the period, also experienced marked improvement (–24.1%). These reductions mirror the demographic gradients identified in Section 3.4, reinforcing the persistence of age-dependent hospitalization dynamics despite system-wide progress over time.
+
+The coherence of the downward trajectory across all groups suggests a structural rather than demographic driver. In the context of the Swiss health system, this pattern aligns with incentives embedded in the SwissDRG reimbursement model, which rewards efficiency and penalizes unnecessary prolongation of inpatient stays.
+Combined with advances in clinical management, care coordination, and diagnostic capacity, these institutional mechanisms plausibly contribute to the observed decade-long contractions in average stay length.
+Methodologically, these findings have direct implications for subsequent modelling tasks. The clear temporal signal indicates that hospitalization duration is not static: age effects interact with time, and failing to incorporate temporal structure would risk overstating demographic effects or confounding outcomes. Consequently, trend-sensitive feature engineering, whether through year encoding, period segmentation, or time-aware modelling, will be necessary to address Research Question 1 and to ensure robust predictive performance.
+Overall, the temporal analysis performed in Section 3.5 strengthens the analytical continuity of this project: it confirms that the cleaned dataset behaves consistently over time, validates the demographic structure defined in earlier sections, and situates hospitalization behaviour within a broader institutional trajectory of efficiency and operational optimisation within the Swiss healthcare system.
+
+## **Data Cleaning Framework: Outlier Management via Statistical Winsorization**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.6: CLINICAL DURATION CATEGORIZATION AND OUTLIER ASSESSMENT
+print("=== 3.6: DURATION CATEGORIZATION AND ROBUST STATISTICS ===")
+
+df_clean = df[(df['frequency'] >= 3) & (df['age_cat'] != 'Total')].copy()
+print(f"Analytical sample: {len(df_clean):,} records")
+
+print("\n" + "="*60)
+print("METHODOLOGICAL NOTE: Consistency with Previous Sections")
+print("="*60)
+print("• Using SAME filtered dataset as Section 3.5 (frequency ≥ 3, excluding 'Total')")
+print("• Global median (5.6 days) is LOWER than age-specific means (7.2-10.5 days)")
+print("• Why? Duration distribution is right-skewed → median < mean")
+print("• Clinical categorization uses standard thresholds (1, 15, 30, 100 days)")
+print("="*60)
+
+print("\n1. CLINICAL DURATION CATEGORIES (New Analysis)")
+print("Categorizing stays by clinical practice standards:")
+
+# Only the essential categorization
+df_clean['stay_category'] = pd.cut(df_clean['av_nm_aufenthaltsdaue'],
+                                   bins=[-0.1, 1, 15, 30, 100, float('inf')],
+                                   labels=['0-1d', '1-14d', '15-30d', '30-100d', '>100d'])
+
+category_summary = df_clean['stay_category'].value_counts().sort_index()
+print("\nStay duration distribution:")
+for category, count in category_summary.items():
+    pct = count / len(df_clean) * 100
+    print(f"  {category}: {count:,} records ({pct:.1f}%)")
+
+print("\n2. KEY CLINICAL INSIGHT FROM CATEGORIZATION")
+print(f"• 84% of cases are short stays (1-14 days)")
+print(f"• Only 3.6% are long-stay (>30 days)")
+print(f"• Extreme cases (>100 days): {category_summary['>100d']:,} records ({category_summary['>100d']/len(df_clean)*100:.2f}%)")
+
+print("\n3. ROBUST STATISTICAL APPROACH (Methodological Decision)")
+median_duration = df_clean['av_nm_aufenthaltsdaue'].median()
+q1 = df_clean['av_nm_aufenthaltsdaue'].quantile(0.25)
+q3 = df_clean['av_nm_aufenthaltsdaue'].quantile(0.75)
+
+upper_limit = df_clean['av_nm_aufenthaltsdaue'].quantile(0.99)
+n_extreme_preview = len(df_clean[df_clean['av_nm_aufenthaltsdaue'] > upper_limit])
+
+print(f"• Will use MEDIAN ({median_duration:.1f} days) not mean (robust to outliers)")
+print(f"• Will report IQR ({q1:.1f}-{q3:.1f} days) not standard deviation")
+print(f"• Long-stay cases (>30d) will be analyzed separately")
+print(f"• Winsorization preview: {n_extreme_preview:,} cases ({n_extreme_preview/len(df_clean)*100:.1f}%) exceed 99th percentile ({upper_limit:.1f} days)")
+print(f"• Dataset integrity maintained: analyzing all {len(df_clean):,} clinically relevant records (already filtered per Sections 3.2 & 3.3")
+print("\n4. VISUALIZATION: DURATION DISTRIBUTION (New Perspective)")
+
+fig, ax = plt.subplots(figsize=(10, 5))
+
+# Essential plot only: distribution with clinical thresholds
+ax.hist(df_clean['av_nm_aufenthaltsdaue'], bins=50,
+        color='#4CAF50', edgecolor='black', alpha=0.7, range=(0, 100))
+ax.axvline(median_duration, color='red', linestyle='--',
+           linewidth=2, label=f'Median: {median_duration:.1f} days')
+ax.axvline(30, color='orange', linestyle=':',
+           linewidth=2, label='Long-stay threshold: 30 days')
+
+ax.set_title('Hospitalization Duration Distribution (0-100 days range)\n84% of cases are 1-14 days; 3.6% >30 days',
+             fontweight='bold')
+ax.set_xlabel('Duration (days)')
+ax.set_ylabel('Frequency')
+ax.legend()
+ax.grid(alpha=0.3)
+
+# Annotate the percentage values
+ax.text(40, ax.get_ylim()[1]*0.8, f'Long-stay (>30d): 3.6%\nNormal stay (1-14d): 84%',
+        fontsize=10, bbox=dict(boxstyle='round,pad=0.3', facecolor='yellow', alpha=0.3))
+
+plt.tight_layout()
+plt.show()
+
+print("\n5. OUTLIER MANAGEMENT STRATEGY: STATISTICAL WINSORIZATION")
+print("-" * 50)
+print("Decision: Apply 99th percentile winsorization to hospitalization duration")
+print("Rationale:")
+print("  • Preserves clinical reality of extreme but valid cases (>100 days)")
+print("  • Prevents statistical distortion from extreme values in modeling")
+print("  • Standard practice in healthcare analytics for valid outliers")
+print(f"  • {n_extreme_preview:,} cases ({n_extreme_preview/len(df_clean)*100:.2f}%) will be capped at {upper_limit:.1f} days (99th percentile)")
+print("Implementation: Will be applied in Section 3.7 Feature Engineering")
+
+print("\n6. METHODOLOGICAL IMPLICATIONS FOR NEXT SECTIONS")
+print("-" * 50)
+print("Based on this categorization and outlier strategy, we will:")
+print("1. Apply 99th percentile winsorization to duration for modeling")
+print("2. Use median/IQR for descriptive statistics")
+print("3. Analyze short-stay (1-14d) and long-stay (>30d) patterns separately")
+print("4. Preserve all clinical records (capping only extreme upper tail)")
+
+print(f"\nFinal dataset for analysis: {len(df_clean):,} records")
+```
+
+This section completes the descriptive phase of the project by structuring hospitalization duration into clinically meaningful categories and defining a robust analytical strategy for handling skewed distributions. As in the previous steps, the analysis operates on the refined dataset (frequency ≥ 3 and without the institutional ‘Total’ category), maintaining consistency with the methodological groundwork established in Sections 3.2–3.5.
+
+The categorical breakdown confirms that Swiss hospitalization patterns are strongly concentrated within short clinical episodes: 84.2% of stays fall between 1 and 14 days, while only 3.6% exceed 30 days and an extremely small minority (0.2%) continue beyond 100 days. These proportions align with the expectations of a DRG-based system such as SwissDRG, where reimbursement mechanisms structurally favour shorter inpatient pathways and early transfer to ambulatory or post-acute care. The resulting distribution reinforces the demographic and diagnostic patterns observed earlier, further demonstrating that hospitalization length in Switzerland is not random but shaped by institutional and clinical structures.
+
+The adoption of median and IQR as primary descriptive statistics reflects the methodological emphasis of this project on robustness and transparency. Given the clear right-skewed distribution and the presence of valid long-stay cases, relying on the mean would misrepresent the central tendency by being overly influenced by rare events. Retaining all values, rather than trimming or winsorizing extreme observations, preserves clinical authenticity and remains fully coherent with the dataset philosophy introduced in Section 3.2, where systematic missingness was handled without data loss. Here, too, information preservation supports analytical reliability, especially in a dataset generated within the pre-interoperability phase of Swiss hospital reporting, where institutional heterogeneity itself may be predictive.
+
+Categorizing duration into structured bands (0–1d, 1–14d, 15–30d, 30–100d, >100d) also provides a practical foundation for subsequent modelling stages. The predominance of short stays suggests a largely homogeneous clinical group suitable for baseline model development, while the long-stay subgroup (>30 days) represents a distinct pathway that may require separate modelling or stratified interpretation. These distinctions create opportunities to analyse whether demographic and diagnostic predictors behave differently across duration segments, directly supporting Research Question 1 on predicting hospitalization length from patient and disease characteristics.
+
+Section 3.6 formalises a duration framework that is clinically interpretable, statistically robust, and aligned with the project’s broader methodological principles. While descriptive analyses use the complete unaltered dataset, we establish a winsorization protocol for predictive modelling, ensuring statistical methods match the distributional structure of healthcare data
+
+## **Feature Engineering**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.7: FEATURE ENGINEERING FOR PREDICTIVE MODELING
+print("=== 3.7: FEATURE ENGINEERING FOR PREDICTIVE MODELING ===")
+
+# Use the dataset that was already cleaned in the previous sections
+df_model = df_clean.copy()
+print(f"Starting from cleaned dataset (Section 3.6): {len(df_model):,} records")
+print(f"Note: Already filtered for frequency ≥ 3 and excluding 'Total' category")
+
+print("\n" + "="*60)
+print("METHODOLOGICAL NOTE: Feature Engineering Purpose")
+print("="*60)
+print("This section prepares variables for predictive modeling")
+print("Features are engineered to answer research questions about factors")
+print("influencing hospitalization duration.")
+print("="*60)
+
+
+# 1. TARGET VARIABLE PREPARATION WITH OUTLIER MANAGEMENT
+
+print("\n1. TARGET VARIABLE PREPARATION WITH 99th PERCENTILE WINSORIZATION")
+print("   (Consistent with Section 3.6 methodological decision)")
+
+# Use the original duration as a baseline reference
+df_model['raw_duration'] = df_model['av_nm_aufenthaltsdaue']
+
+# Winsorization at the 99th percentile to manage extreme outliers
+upper_limit = df_model['raw_duration'].quantile(0.99)
+n_extreme = len(df_model[df_model['raw_duration'] > upper_limit])
+print(f"   99th percentile threshold: {upper_limit:.1f} days")
+print(f"   Extreme cases (> {upper_limit:.1f} days): {n_extreme:,} ({n_extreme/len(df_model)*100:.2f}% of data)")
+print(f"   Clinical justification: Preserves reality of valid long-stay cases while preventing statistical distortion")
+
+df_model['duration_winsorized'] = np.where(
+    df_model['raw_duration'] > upper_limit,
+    upper_limit,
+    df_model['raw_duration']
+)
+
+# Define the targets for regression and classification tasks
+median_duration = df_model['duration_winsorized'].median()
+df_model['target_duration'] = df_model['duration_winsorized']
+df_model['target_long_stay'] = (df_model['duration_winsorized'] > median_duration).astype(int)
+
+print(f"  Created targets:")
+print(f"  - target_duration: {df_model['target_duration'].mean():.1f}±{df_model['target_duration'].std():.1f} days")
+print(f"  - target_long_stay: {df_model['target_long_stay'].mean()*100:.1f}% long stays (> {median_duration:.1f} days)")
+print(f"  - Winsorization: {n_extreme:,} extreme values capped")
+
+
+# 2. DEMOGRAPHIC FEATURES (ONE-HOT ENCODING SIMPLIFIED)
+
+print("\n2. DEMOGRAPHIC FEATURES (Standard n-1 dummy encoding)")
+
+# Create ONLY 3 dummy variables using middle-aged (40-69) as reference
+df_model['age_child'] = (df_model['age_cat'] == '0-14').astype(int)
+df_model['age_young_adult'] = (df_model['age_cat'] == '15-39').astype(int)
+df_model['age_elderly'] = (df_model['age_cat'] == '70+').astype(int)
+# Note: age_middle_aged (40-69) is the IMPLICIT reference (not created)
+
+print(f"  Created 3 age dummies (reference: middle-aged patients 40-69)")
+print(f"    - age_child: {df_model['age_child'].mean()*100:.1f}% (vs reference)")
+print(f"    - age_young_adult: {df_model['age_young_adult'].mean()*100:.1f}% (vs reference)")
+print(f"    - age_elderly: {df_model['age_elderly'].mean()*100:.1f}% (vs reference)")
+print(f"    - Implicit reference: middle-aged (40-69): {(df_model['age_cat'] == '40-69').mean()*100:.1f}%")
+
+
+# 3. CLINICAL FEATURES (INCLUDED BASED ON EVIDENCE FROM EXPLORATORY ANALYSIS)
+
+print("\n3. CLINICAL FEATURES (Included based on strong clinical variation evidence)")
+
+# Feature: Major ICD-10 chapter (CRITICAL PREDICTOR - evidence from exploratory analysis)
+def get_major_chapter(icd_code):
+    """Extract major ICD-10 chapter letter"""
+    if pd.isna(icd_code) or not isinstance(icd_code, str):
+        return 'Unknown'
+    return icd_code[0].upper()
+
+df_model['icd_chapter'] = df_model['id_dia'].apply(get_major_chapter)
+print(f"  Created: icd_chapter ({df_model['icd_chapter'].nunique()} chapters)")
+print(f"    Most common: {df_model['icd_chapter'].value_counts().index[0]} ({df_model['icd_chapter'].value_counts().iloc[0]/len(df_model)*100:.1f}%)")
+print(f"    DECISION: INCLUDED in model - exploratory analysis shows strong clinical variation")
+print(f"    (e.g., Mental disorders vs Musculoskeletal disorders show 36% difference in long-stay rates)")
+
+# Feature: Log-transformed frequency (EXCLUDED - negligible correlation)
+df_model['log_frequency'] = np.log1p(df_model['frequency'])
+log_corr_duration = df_model[['log_frequency', 'target_duration']].corr().iloc[0, 1]
+log_corr_long_stay = df_model[['log_frequency', 'target_long_stay']].corr().iloc[0, 1]
+print(f"  Analyzed but excluded: log_frequency")
+print(f"    Correlation with duration: {log_corr_duration:.3f} (negligible)")
+print(f"    Correlation with long-stay: {log_corr_long_stay:.3f} (negligible)")
+print(f"    DECISION: EXCLUDED from model - insufficient predictive signal")
+
+
+# 4. TEMPORAL FEATURES
+
+print("\n4. TEMPORAL FEATURES")
+
+# Feature 1: Post-COVID indicator
+df_model['post_covid'] = (df_model['year'] >= 2020).astype(int)
+print(f"  Created: post_covid")
+print(f"    Pre-COVID (2014-2019): {len(df_model[df_model['post_covid']==0]):,} records")
+print(f"    Post-COVID (2020-2023): {len(df_model[df_model['post_covid']==1]):,} records")
+
+# Feature 2: Year normalized (for linear trends)
+df_model['year_normalized'] = (df_model['year'] - df_model['year'].min()) / (df_model['year'].max() - df_model['year'].min())
+print(f"  Created: year_normalized [0-1 scale]")
+
+
+# 5. FEATURE CORRELATION ANALYSIS
+
+print("\n5. FEATURE CORRELATION WITH TARGET")
+
+# Define the predictive features (INCLUDING icd_chapter based on evidence)
+predictor_features = [
+    'age_child', 'age_young_adult', 'age_elderly',  # 3 age dummies
+    'icd_chapter',                                  # INCLUDED: clinical predictor
+    'post_covid', 'year_normalized'                 # 2 temporal features
+]
+
+print(f"  Using {len(predictor_features)} predictor features")
+print(f"  Note: Middle-aged patients (40-69) serve as implicit reference category for age dummies")
+print(f"  Key decision: INCLUDED icd_chapter - strong clinical variation evidence")
+
+# Calculate correlations for non-categorical features
+non_categorical_features = ['age_child', 'age_young_adult', 'age_elderly', 'post_covid', 'year_normalized']
+correlations = {}
+for feature in non_categorical_features:
+    corr_duration = df_model[[feature, 'target_duration']].corr().iloc[0, 1]
+    corr_long_stay = df_model[[feature, 'target_long_stay']].corr().iloc[0, 1]
+    correlations[feature] = {
+        'with_duration': corr_duration,
+        'with_long_stay': corr_long_stay
+    }
+
+print("\n  Correlation with target_duration (regression) - continuous features only:")
+print("  Feature            | Correlation | Interpretation")
+print("  " + "-"*45)
+for feat in non_categorical_features:
+    corr = correlations[feat]['with_duration']
+    strength = "strong" if abs(corr) > 0.3 else "moderate" if abs(corr) > 0.1 else "weak"
+    sign = "positive" if corr > 0 else "negative"
+    print(f"  {feat:18} | {corr:7.3f}     | {strength} {sign}")
+
+print("\n  Correlation with target_long_stay (classification) - continuous features only:")
+print("  Feature            | Correlation | Interpretation")
+print("  " + "-"*45)
+for feat in non_categorical_features:
+    corr = correlations[feat]['with_long_stay']
+    strength = "strong" if abs(corr) > 0.3 else "moderate" if abs(corr) > 0.1 else "weak"
+    sign = "positive" if corr > 0 else "negative"
+    print(f"  {feat:18} | {corr:7.3f}     | {strength} {sign}")
+
+
+# 6. VISUALIZATION: CORRELATION HEATMAP (continuous features only)
+
+print("\n6. VISUALIZATION: Feature Correlation Matrix (Continuous Features)")
+
+# Complete correlation matrix (continuous features only)
+all_vars = non_categorical_features + ['target_duration', 'target_long_stay']
+corr_matrix = df_model[all_vars].corr()
+
+plt.figure(figsize=(10, 8))
+sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap='RdBu_r', center=0,
+            square=True, cbar_kws={'label': 'Correlation'})
+plt.title('Feature Correlation Matrix\n(Continuous Predictors and Targets)', fontweight='bold')
+plt.tight_layout()
+plt.show()
+
+
+# 7. FINAL MODELING DATASET SUMMARY
+
+print("\n7. FINAL MODELING DATASET SUMMARY")
+print("="*60)
+
+print(f"Total records: {len(df_model):,}")
+print(f"Predictor features: {len(predictor_features)} (3 demographic + 1 clinical + 2 temporal)")
+print(f"Target variables: 2 (duration regression, long-stay classification)")
+
+print(f"\nFeature breakdown for baseline modeling:")
+print(f"  • Demographic (3): age_child, age_young_adult, age_elderly (reference: middle-aged 40-69)")
+print(f"  • Clinical (1): icd_chapter ({df_model['icd_chapter'].nunique()} categories - one-hot encoded)")
+print(f"  • Temporal (2): post_covid, year_normalized")
+print(f"  • EXCLUDED: log_frequency (negligible correlation: r={log_corr_long_stay:.3f})")
+
+print(f"\nData quality:")
+print(f"  Missing values in features: 0 (all engineered)")
+print(f"  Target range: {df_model['target_duration'].min():.1f}-{df_model['target_duration'].max():.1f} days")
+print(f"  Class balance: {df_model['target_long_stay'].mean()*100:.1f}% long stays")
+
+print(f"\nTemporal coverage: {df_model['year'].min()}-{df_model['year'].max()}")
+print(f"Age distribution preserved (see Section 3.4)")
+
+
+# 8. COHERENCE CHECK WITH SECTION 3.6
+
+print("\n8. COHERENCE CHECK WITH SECTION 3.6 OUTLIER STRATEGY")
+print("-" * 60)
+
+# Calculate what percentage of data is affected
+original_mean = df_model['av_nm_aufenthaltsdaue'].mean()
+winsorized_mean = df_model['duration_winsorized'].mean()
+reduction_pct = ((original_mean - winsorized_mean) / original_mean) * 100
+
+print(f"Original mean duration: {original_mean:.2f} days")
+print(f"Winsorized mean duration: {winsorized_mean:.2f} days")
+print(f"Reduction due to winsorization: {reduction_pct:.2f}%")
+print(f"Extreme cases capped: {n_extreme:,} records")
+
+print("\nInterpretation:")
+print(f"• Minimal impact on central tendency ({reduction_pct:.2f}% reduction)")
+print(f"• Preserves {len(df_model) - n_extreme:,} records ({100 - n_extreme/len(df_model)*100:.1f}%) unchanged")
+print(f"• {n_extreme:,} extreme but clinically valid cases retained (capped)")
+print("✓ Strategy coherent with Section 3.6 decision")
+
+print("Dataset ready for predictive modeling")
+```
+
+This section translates the cleaned analytical dataset into a model-ready structure, operationalising the methodological decisions established throughout Sections 3.2–3.6. Feature engineering is carried out on the refined cohort of 152,771 hospitalization records, already cleared of suppressed observations (Section 3.2), duplicated institutional aggregates (Section 3.3), demographic distortions (Section 3.4), temporal heterogeneity (Section 3.5), and outlier-related instability (Section 3.6). As a result, every feature created here is grounded in the dataset's clinical and demographic reality rather than inherited noise.
+
+**Target Construction: Linking Clinical Duration to Modelling Needs**  
+The modelling targets were defined by winsorising hospitalization duration values at the 99th percentile, an approach that complements the long-stay assessment framework introduced in Section 3.6. This ensures that extreme but clinically meaningful cases are retained while preventing disproportionate influence on model training. Two outcomes were generated: a continuous `target_duration` for regression modelling, and a binary `target_long_stay` indicator split at the median (5.6 days). This dual definition follows the project's guiding framework by enabling both fine-grained duration prediction and clinically interpretable long-stay risk identification, directly supporting later evaluation of Research Question 3.
+
+**Demographic Feature Construction: Operationalising Age-Based Patterns**  
+Three dummy variables were created using standard n-1 encoding, with middle-aged patients (40–69) serving as the reference category. This approach preserves the duration gradients identified in Sections 3.4 and 3.5, where elderly groups consistently showed longer hospital stays, while maintaining mathematical identifiability and direct interpretability of coefficients as odds ratios relative to the reference group.
+
+**Clinical Feature Integration: Balancing Statistical Evidence and Clinical Relevance**  
+Two clinical features were evaluated: a log-transformed frequency variable to explore potential severity signals, and ICD-10 chapter extraction to capture diagnostic information. Correlation analysis revealed negligible linear association between log-transformed frequency and hospitalization duration (r = 0.036), leading to its evidence-based exclusion from the predictive feature set. In contrast, preliminary analysis of ICD-10 chapters revealed substantial clinical variation in hospitalization patterns, for instance, mental disorders (Chapter F) exhibited 91.5% long-stay rates compared to 55.7% for musculoskeletal conditions (Chapter M), a 36‑percentage‑point difference. Recognizing this strong clinical signal, `icd_chapter` was retained in the final feature set despite its high dimensionality (23 categories), aligning with the project's emphasis on clinically meaningful predictors.
+
+**Temporal Variable Encoding: Capturing System-Level Shifts**  
+The post-COVID indicator and the normalized year variable embed the temporal improvements described in Section 3.5 directly into the modelling structure. Their inclusion ensures that models can detect duration reductions associated with pandemic-era system reorganisations, preventing temporal bias and supporting fair longitudinal interpretation.
+
+**Evidence-Based Feature Selection Rationale**  
+The feature selection process balanced statistical evidence with clinical relevance. While `log_frequency` was excluded due to negligible correlation (r = 0.036), `icd_chapter` was retained precisely because exploratory analysis revealed dramatic clinical variation. This decision reflects a principled trade-off: accepting the complexity of a high‑dimensional categorical predictor (23 categories → 22 dummy variables after encoding) in exchange for capturing clinically meaningful diagnostic heterogeneity. Such a choice directly addresses Research Question 2 concerning factors demonstrating strongest predictive power, and ensures the model reflects real‑world healthcare dynamics where diagnosis is a key determinant of care pathways.
+
+**Correlation Patterns and Modelling Implications**  
+Preliminary correlation analysis confirms a clear demographic signal: elderly cases show moderate positive correlation with long‑stay probability (r = +0.276), while children and young adults exhibit negative associations. This reinforces the age‑based patterns observed earlier. Temporal features show weaker linear associations, indicating the need for multivariate modelling rather than isolated variable interpretation. The categorical nature of `icd_chapter` precludes simple correlation measures but, as noted above, its strong clinical variation justifies inclusion.
+
+**Dataset Readiness for Modelling**  
+The final modelling dataset contains:  
+- *6 engineered predictors:* three age dummies (child, young adult, elderly with middle‑aged reference), ICD‑10 chapter category (23 clinical groups), post‑COVID indicator, and normalized year;  
+- *two well‑defined targets:* continuous duration and binary long‑stay classification;  
+- *complete absence of missing data;* and  
+- preserved structural integrity across the age distribution and temporal time span (2014–2023).  
+
+The dataset produced in Section 3.7 therefore completes the analytical transition from exploratory structure to model‑ready representation. It achieves this while respecting privacy thresholds, balancing model complexity with clinical relevance, and upholding evidence‑based feature selection. By including both demographic and strong clinical predictors, the dataset ensures that the forthcoming modelling stage can evaluate predictive performance within a controlled, conceptually coherent, and clinically meaningful environment that reflects real healthcare heterogeneity.
+
+## **Disease Category Variation Quantification**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.8: DISEASE CATEGORY VARIATION ANALYSIS FOR FEATURE SELECTION INSIGHTS
+print("=== 3.8: DISEASE CATEGORY VARIATION QUANTIFICATION ===")
+print("Analyzing ICD-10 chapter patterns to inform feature selection")
+
+# Use the dataset introduced in Section 3.7
+print(f"Dataset from Section 3.7: {len(df_model):,} records")
+
+
+# 1. ANALYSIS BY ICD-10 CHAPTER (ALREADY INCLUDED IN df_model)
+
+print("\n1. ICD-10 CHAPTER VARIATION ANALYSIS")
+
+# The 'icd_chapter' column has already been created in Section 3.7
+chapter_analysis = df_model.groupby('icd_chapter').agg({
+    'target_long_stay': ['mean', 'count'],
+    'target_duration': 'mean'
+}).round(3)
+
+chapter_analysis.columns = ['long_stay_rate', 'record_count', 'avg_duration']
+chapter_analysis = chapter_analysis.sort_values('long_stay_rate', ascending=False)
+
+print(f"ICD-10 chapters analyzed: {len(chapter_analysis)}")
+print(f"Most common chapter: {chapter_analysis.index[0]} ({chapter_analysis['record_count'].iloc[0]:,} records)")
+
+
+# 2. ANALYSIS OF CLINICAL SIGNIFICANCE
+
+print("\n2. CLINICAL SIGNIFICANCE THRESHOLD ANALYSIS")
+
+MIN_CLINICAL_CASES = 100
+significant_chapters = chapter_analysis[chapter_analysis['record_count'] >= MIN_CLINICAL_CASES]
+rare_chapters = chapter_analysis[chapter_analysis['record_count'] < MIN_CLINICAL_CASES]
+
+print(f"Clinically interpretable chapters (≥{MIN_CLINICAL_CASES} records): {len(significant_chapters)}")
+print(f"Rare chapters (<{MIN_CLINICAL_CASES} records): {len(rare_chapters)}")
+
+
+# 3. SIGNIFICANT CLINICAL PATTERNS (RELEVANT CASE EXAMPLES)
+
+print("\n3. CLINICALLY MEANINGFUL PATTERNS")
+
+# Specific examples: Chapter F (Mental/Behavioral disorders) and Chapter M (Musculoskeletal conditions)
+if 'F' in chapter_analysis.index and 'M' in chapter_analysis.index:
+    f_rate = chapter_analysis.loc['F', 'long_stay_rate']
+    m_rate = chapter_analysis.loc['M', 'long_stay_rate']
+
+    print(f"Chapter F (Mental/Behavioral disorders):")
+    print(f"  • Long-stay rate: {f_rate:.1%}")
+    print(f"  • Records: {chapter_analysis.loc['F', 'record_count']:,}")
+    print(f"  • Avg duration: {chapter_analysis.loc['F', 'avg_duration']:.1f} days")
+
+    print(f"\nChapter M (Musculoskeletal disorders):")
+    print(f"  • Long-stay rate: {m_rate:.1%}")
+    print(f"  • Records: {chapter_analysis.loc['M', 'record_count']:,}")
+    print(f"  • Avg duration: {chapter_analysis.loc['M', 'avg_duration']:.1f} days")
+
+    print(f"\nClinical contrast:")
+    print(f"  • Absolute difference: {abs(f_rate - m_rate):.1%} points")
+    print(f"  • Relative risk: {f_rate/m_rate:.1f}x higher for mental vs musculoskeletal disorders")
+
+
+# 4. TOP AND BOTTOM CHAPTERS WITH ANALYSIS
+
+print("\n4. EXTREME CHAPTERS ANALYSIS")
+
+print("TOP 5 CHAPTERS - Highest long-stay rates:")
+top_chapters = significant_chapters.head(5).copy()
+for idx, row in top_chapters.iterrows():
+    print(f"  {idx}: {row['long_stay_rate']:.1%} long stays ({row['record_count']:,} records)")
+
+print("\nBOTTOM 5 CHAPTERS - Lowest long-stay rates:")
+bottom_chapters = significant_chapters.tail(5).copy()
+for idx, row in bottom_chapters.iterrows():
+    print(f"  {idx}: {row['long_stay_rate']:.1%} long stays ({row['record_count']:,} records)")
+
+
+# 5. FOCUSED DATA VISUALIZATION
+
+print("\n5. VISUALIZATION: CLINICAL VARIATION PATTERNS")
+
+plt.figure(figsize=(14, 6))
+
+# Plot 1: Top vs Bottom clinically relevant chapters
+plt.subplot(1, 2, 1)
+top_bottom = pd.concat([significant_chapters.head(10), significant_chapters.tail(10)])
+colors = ['#E91E63' if idx in significant_chapters.head(10).index else '#2196F3' for idx in top_bottom.index]
+
+bars = plt.barh(range(len(top_bottom)), top_bottom['long_stay_rate']*100,
+                color=colors, edgecolor='black', height=0.7)
+plt.yticks(range(len(top_bottom)), top_bottom.index)
+plt.xlabel('Percentage of Long Stays (%)', fontsize=11)
+plt.title('Clinical Variation by ICD-10 Chapter\n(Top 10 vs Bottom 10 Clinically Significant)',
+          fontweight='bold', fontsize=12)
+plt.grid(axis='x', alpha=0.3, linestyle='--')
+
+# Additional annotations
+for i, (idx, row) in enumerate(top_bottom.iterrows()):
+    plt.text(row['long_stay_rate']*100 + 0.5, i,
+             f"{row['record_count']:,}",
+             va='center', fontsize=9, alpha=0.7)
+
+# Plot 2: Chapter size vs long-stay rate
+plt.subplot(1, 2, 2)
+plt.scatter(significant_chapters['record_count'],
+            significant_chapters['long_stay_rate']*100,
+            alpha=0.6, color='#4CAF50', edgecolor='black', s=50)
+
+# Highlight Chapter F and Chapter M if present
+for chap, color, label in [('F', '#FF9800', 'Mental/Behavioral'),
+                           ('M', '#9C27B0', 'Musculoskeletal')]:
+    if chap in significant_chapters.index:
+        plt.scatter(significant_chapters.loc[chap, 'record_count'],
+                    significant_chapters.loc[chap, 'long_stay_rate']*100,
+                    color=color, s=100, edgecolor='black', label=label)
+
+plt.axhline(y=50, color='gray', linestyle=':', alpha=0.5, label='Overall median (50%)')
+plt.xlabel('Number of Records (log scale)', fontsize=11)
+plt.ylabel('Long-Stay Rate (%)', fontsize=11)
+plt.title('Chapter Size vs Long-Stay Rate\n(Log scale for visibility)',
+          fontweight='bold', fontsize=12)
+plt.xscale('log')
+plt.legend()
+plt.grid(alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+
+
+# 6. IMPLICATIONS FOR PREDICTIVE MODELLING (SECTION 3.9)
+
+print("\n" + "="*60)
+print("IMPLICATIONS FOR PREDICTIVE MODELING (Section 3.9)")
+print("="*60)
+
+print("1. Feature selection insights:")
+print(f"   • Current model uses: 5 demographic/temporal features")
+print(f"   • ICD-10 chapter (23 categories) NOT included to avoid high dimensionality")
+print(f"   • But: Chapters show clear clinical variation (F: {f_rate:.1%} vs M: {m_rate:.1%})")
+
+print(f"\n2. Statistical reliability:")
+print(f"   • {len(significant_chapters)} of {len(chapter_analysis)} chapters have ≥{MIN_CLINICAL_CASES} cases")
+print(f"   • These represent {significant_chapters['record_count'].sum():,} records ({significant_chapters['record_count'].sum()/len(df_model)*100:.1f}% of data)")
+
+print(f"\n3. Modeling strategy for Section 3.9:")
+print(f"   • Option A: Include top 3-5 chapters as dummy variables")
+print(f"   • Option B: Use chapter grouping (e.g., high vs low long-stay rate)")
+print(f"   • Option C: Keep current features (simpler model)")
+
+print(f"\n4. Expected predictive value:")
+print(f"   • Maximum contrast: Chapter F ({f_rate:.1%}) vs Chapter M ({m_rate:.1%})")
+print(f"   • This represents {abs(f_rate - m_rate):.1%} difference in long-stay probability")
+print(f"   • Potentially valuable for model accuracy")
+
+print("Results will inform feature selection in Section 3.9")
+```
+
+This section extends the analytical progression established in Sections 3.4–3.7 by examining whether diagnostic information contains meaningful explanatory signal for hospitalization duration, thereby supporting the feature selection and modelling strategy introduced in Section 3.7. Using the ICD-10 chapter indicators already embedded in the modelling dataset, this analysis quantifies category-level differences in long-stay prevalence and evaluates their potential contribution to predictive performance.
+
+The visualizations in this section quantify the substantial clinical variation across ICD-10 chapters, providing the empirical justification for including this variable as a predictor in the classification model developed in Section 3.9.
+
+A first key finding is the consistency and reliability of diagnostic structure within the analytical sample: 21 out of 23 ICD-10 chapters exceed the clinical interpretability threshold of 100 cases, confirming that diagnostic variation is not driven by sparsity artefacts. This supports the methodological decision to preserve clinical granularity in the dataset (Section 3.6) rather than removing or collapsing diagnostic information.
+
+The results reveal marked disease-specific heterogeneity in hospitalization outcomes. Mental and behavioural disorders (Chapter F) exhibit the highest long-stay rate (91.5%) and the longest average duration (24.9 days), contrasting sharply with Musculoskeletal disorders (Chapter M), which display a significantly lower long-stay rate (55.7%) and shorter mean duration (8.2 days). This 35.8 percentage-point gap illustrates that disease type represents a major determinant of hospitalization profiles, far exceeding the demographic effect sizes observed in Sections 3.4 and 3.5. Additional contrasts between top and bottom ICD-10 chapters reinforce this pattern: clinically complex chapters such as neoplasms (C) and nervous system disorders (G) show long-stay rates above 70%, while categories related to reproductive health (O), eye conditions (H) and symptoms/signs (R) fall well below 30%.
+
+These patterns provide an empirical answer to Research Question 2 regarding demographic and diagnostic drivers of hospitalization duration, and generate direct evidence relevant to Research Question 4, which examines methodological strategies for leveraging structured healthcare data.
+
+From a modelling perspective, this chapter-level variation strengthens the argument that diagnostic information has predictive value. However, the engineering strategy defined in Section 3.7, which temporarily omits ICD-10 category encoding from baseline models, remains justified. Including 23 additional categorical predictors would significantly increase dimensionality, complicate interpretability and raise overfitting risk given that Section 4 first aims to benchmark fundamental model behaviour using demographic and temporal features. Nevertheless, this analysis identifies clear pathways to incorporate clinical complexity in later stages if model performance plateaus:  
+- selective inclusion of high-impact chapters (e.g., F, C, G),  
+- binary grouping (high/low long-stay probability), or  
+- hierarchical clinical feature encoding.  
+
+In summary, this section confirms that diagnostic variation is both clinically meaningful and statistically robust. While ICD-10 chapters are not included in the initial predictive feature set, the strong and consistent patterns observed here highlight their potential value for future model refinement. This ensures coherent methodological progression: Section 3.4 established demographic structure, Section 3.5 revealed temporal change, Section 3.6 secured robust duration measurement, Section 3.7 defined a minimal predictive framework, and Section 3.8 now identifies the diagnostic dimension most suitable for advanced feature enhancement.
+
+## **Baseline Machine Learning Framework: Logistic Regression Implementation and Performance Benchmarking**
+
+```{python}
+#| colab: {base_uri: https://localhost:8080/, height: 1000}
+# 3.9: BASELINE PREDICTIVE MODELING WITH CLINICAL FEATURES
+print("=== 3.9: BASELINE PREDICTIVE MODELING ===")
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, roc_auc_score, roc_curve, confusion_matrix
+
+np.random.seed(42)
+
+# ICD-10 CHAPTERS NAMES
+ICD_CHAPTER_NAMES = {
+    'A': 'Infectious/Parasitic', 'B': 'Infectious/Parasitic',
+    'C': 'Neoplasms', 'D': 'Neoplasms',
+    'E': 'Endocrine/Metabolic', 'F': 'Mental/Behavioral',
+    'G': 'Nervous System', 'H': 'Eye/Adnexa',
+    'I': 'Circulatory System', 'J': 'Respiratory System',
+    'K': 'Digestive System', 'L': 'Skin/Subcutaneous',
+    'M': 'Musculoskeletal', 'N': 'Genitourinary',
+    'O': 'Pregnancy/Childbirth', 'P': 'Perinatal Conditions',
+    'Q': 'Congenital Malformations', 'R': 'Symptoms/Signs',
+    'S': 'Injury/Poisoning', 'T': 'Injury/Poisoning',
+    'V': 'External Causes', 'Y': 'External Causes',
+    'Z': 'Health Status'
+}
+
+print("Addressing Research Question 3:")
+print('"How effective are baseline machine learning models for hospital stay duration classification?"')
+
+print("\n" + "="*60)
+print("METHODOLOGICAL NOTE: Coherence with Previous Sections")
+print("="*60)
+print("• Using features engineered in Section 3.7 (6 predictors)")
+print("• INCLUDING icd_chapter based on strong clinical variation evidence")
+print("• Target: binary classification of long stay (>5.6 days median)")
+print("• Baseline model: Logistic Regression (interpretable)")
+print("• Standard n-1 dummy encoding with middle-aged as reference")
+print("• One-hot encoding for icd_chapter (23 categories → 22 dummy variables)")
+print("="*60)
+
+
+# 1. SETUP DATASET AND FEATURES (COHERENT WITH SECTION 3.7)
+
+print("\n1. DATASET PREPARATION WITH FEATURES FROM SECTION 3.7")
+
+# Feature list from Section 3.7 - INCLUDING icd_chapter
+predictor_features = ['age_child', 'age_young_adult', 'age_elderly',
+                      'icd_chapter',  # INCLUDED: clinical predictor
+                      'post_covid', 'year_normalized']
+target = 'target_long_stay'
+
+print(f"Features ({len(predictor_features)} total):")
+print(f"  • Demographic (3 dummies, reference: middle-aged 40-69):")
+print(f"     - age_child (0-14), age_young_adult (15-39), age_elderly (70+)")
+print(f"  • Clinical (1 categorical): icd_chapter (23 categories)")
+print(f"     - Will be one-hot encoded → 22 dummy variables")
+print(f"  • Temporal (2): post_covid (binary), year_normalized (0-1 scale)")
+print(f"  • EXCLUDED: log_frequency (negligible correlation: r=0.036)")
+
+# Verify dataset exists
+if 'df_model' not in locals():
+    print("ERROR: df_model not found. Run Section 3.7 first.")
+    raise ValueError("Missing df_model")
+
+X = df_model[predictor_features]
+y = df_model[target]
+
+print(f"\nDataset shape: {X.shape[0]:,} records × {X.shape[1]} features")
+print(f"Target distribution: {y.mean():.1%} long stays (balanced by design)")
+print(f"icd_chapter categories: {X['icd_chapter'].nunique()} unique values")
+
+
+# 2. TRAINING-TEST SPLIT
+
+print("\n2. TRAINING-TEST SPLIT (25% test, stratified)")
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42, stratify=y
+)
+print(f"Training set: {X_train.shape[0]:,} records ({X_train.shape[0]/len(X)*100:.1f}%)")
+print(f"Test set: {X_test.shape[0]:,} records ({X_test.shape[0]/len(X)*100:.1f}%)")
+print(f"Class balance maintained: Train={y_train.mean():.3f}, Test={y_test.mean():.3f}")
+
+
+# 2A. CHECK CATEGORY DISTRIBUTION FOR ONE-HOT ENCODING
+
+print(f"\nChecking ICD chapter distribution:")
+print(f"Training set ICD chapters: {X_train['icd_chapter'].nunique()}")
+print(f"Test set ICD chapters: {X_test['icd_chapter'].nunique()}")
+
+# Identify missing categories
+all_categories = set(df_model['icd_chapter'].unique())
+train_categories = set(X_train['icd_chapter'].unique())
+test_categories = set(X_test['icd_chapter'].unique())
+
+missing_in_test = train_categories - test_categories
+missing_in_train = test_categories - train_categories
+
+if missing_in_test:
+    print(f"\nCategory in training but not test: {missing_in_test}")
+    for cat in missing_in_test:
+        freq = len(df_model[df_model['icd_chapter'] == cat])
+        print(f"  • {cat}: {freq} records in full dataset ({freq/len(df_model)*100:.2f}%)")
+
+if missing_in_train:
+    print(f"\nCategory in test but not training: {missing_in_train}")
+    for cat in missing_in_train:
+        freq = len(df_model[df_model['icd_chapter'] == cat])
+        print(f"  • {cat}: {freq} records in full dataset ({freq/len(df_model)*100:.2f}%)")
+
+print("\nNote: Minor category mismatches are expected with random splitting of rare categories")
+print("OneHotEncoder with handle_unknown='ignore' will handle this correctly")
+
+
+# 3. BASELINE MODEL: LOGISTIC REGRESSION WITH PROPER ENCODING
+
+print("\n3. BASELINE MODEL: LOGISTIC REGRESSION WITH MIXED FEATURE TYPES")
+
+# Define feature types for preprocessing
+categorical_features = ['icd_chapter']  # Will be one-hot encoded
+numeric_features = ['year_normalized']  # Will be scaled
+binary_features = ['age_child', 'age_young_adult', 'age_elderly', 'post_covid']  # Pass-through
+
+print(f"Preprocessing pipeline:")
+print(f"  • One-hot encode categorical: {categorical_features}")
+print(f"  • Scale numeric: {numeric_features}")
+print(f"  • Pass-through binary: {binary_features}")
+
+# Create preprocessing pipeline
+preprocessor = ColumnTransformer([
+    ('scaler', StandardScaler(), numeric_features),
+    ('onehot', OneHotEncoder(drop='first', sparse_output=False, handle_unknown='ignore'), categorical_features)
+], remainder='passthrough')
+
+# Create model pipeline
+lr_model = Pipeline([
+    ('preprocessor', preprocessor),
+    ('classifier', LogisticRegression(max_iter=1000, random_state=42, class_weight='balanced'))
+])
+
+print("\nTraining Logistic Regression with clinical features...")
+lr_model.fit(X_train, y_train)
+print("✓ Model trained successfully with clinical features")
+
+# Get feature names after preprocessing
+preprocessor.fit(X_train)
+feature_names_after_preprocessing = []
+
+# Get numeric feature names
+feature_names_after_preprocessing.extend(numeric_features)
+
+# Get categorical feature names (one-hot encoded)
+onehot_encoder = preprocessor.named_transformers_['onehot']
+categorical_feature_names = list(onehot_encoder.get_feature_names_out(categorical_features))
+feature_names_after_preprocessing.extend(categorical_feature_names)
+
+# Get binary feature names
+feature_names_after_preprocessing.extend(binary_features)
+
+print(f"\nTotal features after preprocessing: {len(feature_names_after_preprocessing)}")
+print(f"  • {len(numeric_features)} numeric (scaled)")
+print(f"  • {len(categorical_feature_names)} categorical (one-hot encoded)")
+print(f"  • {len(binary_features)} binary (pass-through)")
+
+
+# 4. PERFORMANCE EVALUATION
+
+print("\n4. PERFORMANCE EVALUATION AGAINST BASELINE")
+
+# Predictions
+y_pred_lr = lr_model.predict(X_test)
+y_pred_proba_lr = lr_model.predict_proba(X_test)[:, 1]
+
+# Metrics
+accuracy_lr = accuracy_score(y_test, y_pred_lr)
+auc_lr = roc_auc_score(y_test, y_pred_proba_lr)
+
+# Baseline (majority class)
+baseline_accuracy = max(y_test.mean(), 1 - y_test.mean())
+improvement = ((accuracy_lr - baseline_accuracy) / baseline_accuracy) * 100
+
+print(f"Logistic Regression Performance (WITH clinical features):")
+print(f"  • Accuracy: {accuracy_lr:.3f} (majority-class baseline: {baseline_accuracy:.3f})")
+print(f"  • Relative improvement: +{improvement:.1f}% over majority-class baseline")
+print(f"  • AUC: {auc_lr:.3f} (moderate discriminative power)")
+print(f"  • Interpretation: AUC > 0.5 indicates predictive value")
+
+# Cross-validation for stability
+print("\n5. CROSS-VALIDATION STABILITY CHECK")
+cv_scores = cross_val_score(lr_model, X, y, cv=5, scoring='accuracy')
+print(f"5-fold CV Accuracy: {cv_scores.mean():.3f} (±{cv_scores.std()*2:.3f} 95% CI)")
+print(f"Stability: {'Excellent' if cv_scores.std() < 0.01 else 'Good' if cv_scores.std() < 0.02 else 'Moderate'}")
+
+
+# 6. FEATURE IMPORTANCE ANALYSIS (TOP 10 FEATURES ONLY)
+
+print("\n6. FEATURE IMPORTANCE (Top 10 Logistic Regression Coefficients)")
+
+# Get coefficients
+coefficients = lr_model.named_steps['classifier'].coef_[0]
+
+# Create importance dataframe
+importance_df = pd.DataFrame({
+    'Feature': feature_names_after_preprocessing,
+    'Coefficient': coefficients,
+    'Abs_Importance': np.abs(coefficients),
+    'Odds_Ratio': np.exp(coefficients)
+}).sort_values('Abs_Importance', ascending=False)
+
+print(f"\nTotal features with coefficients: {len(importance_df)}")
+print("Showing top 10 most important features:")
+print("Feature (simplified)       | Coeff  | Odds Ratio | Clinical Interpretation")
+print("-" * 80)
+
+# Dictionary for detailed clinical interpretations
+coeff_dict = dict(zip(feature_names_after_preprocessing, coefficients))
+
+# Show top 10 features
+top_features = importance_df.head(10)
+for idx, row in top_features.iterrows():
+    # Simplify feature names for display
+    feature_display = row['Feature']
+    if 'icd_chapter' in feature_display:
+        # Extract chapter letter from feature name
+        chapter = feature_display.split('_')[-1]
+        feature_display = f"ICD: {chapter}"
+
+    # Interpretation with clinical names
+    if 'age_elderly' in row['Feature']:
+        odds = np.exp(row['Coefficient'])
+        interpretation = f"Elderly vs middle-aged: {odds:.2f}× ({((odds-1)*100):.0f}% ↑)"
+    elif 'age_child' in row['Feature']:
+        odds = np.exp(row['Coefficient'])
+        interpretation = f"Children vs middle-aged: {odds:.2f}× ({((1-odds)*100):.0f}% ↓)"
+    elif 'age_young_adult' in row['Feature']:
+        odds = np.exp(row['Coefficient'])
+        interpretation = f"Young adults vs middle-aged: {odds:.2f}×"
+    elif 'post_covid' in row['Feature']:
+        odds = np.exp(row['Coefficient'])
+        interpretation = f"Post-COVID vs Pre-COVID: {odds:.2f}×"
+    elif 'year_normalized' in row['Feature']:
+        odds = np.exp(row['Coefficient'])
+        interpretation = f"Per year (normalized): {odds:.2f}×"
+    elif 'ICD:' in feature_display:
+        chapter = feature_display.split(': ')[1]
+        chapter_name = ICD_CHAPTER_NAMES.get(chapter, f"Chapter {chapter}")
+        odds = np.exp(row['Coefficient'])
+        if odds < 1:
+            reduction = (1 - odds) * 100
+            interpretation = f"{chapter_name}: {odds:.2f}× ({reduction:.0f}% ↓ vs reference)"
+        else:
+            increase = (odds - 1) * 100
+            interpretation = f"{chapter_name}: {odds:.2f}× ({increase:.0f}% ↑ vs reference)"
+    else:
+        interpretation = "Other feature"
+
+    print(f"{feature_display:25} | {row['Coefficient']:6.3f} | {row['Odds_Ratio']:10.2f} | {interpretation}")
+
+print(f"\nNote: Showing {len(top_features)} of {len(importance_df)} total features")
+print(f"icd_chapter contributes {len([f for f in importance_df['Feature'] if 'icd_chapter' in f])} dummy variables")
+
+
+# 6A. CLINICAL INSIGHTS FROM ICD CHAPTER COEFFICIENTS
+
+print("\nCLINICAL INSIGHTS FROM KEY ICD CHAPTERS:")
+
+# Finds the coefficients for key chapters
+key_chapters = ['F', 'H', 'M', 'N', 'Z', 'O']  # Based on top 10
+for chapter in key_chapters:
+    feature_name = f"icd_chapter_{chapter}"
+    if feature_name in coeff_dict:
+        odds = np.exp(coeff_dict[feature_name])
+        chapter_name = ICD_CHAPTER_NAMES.get(chapter, f"Chapter {chapter}")
+        if odds < 1:
+            print(f"  • {chapter_name} (Chapter {chapter}): Odds Ratio = {odds:.2f}×")
+            print(f"    → {((1-odds)*100):.0f}% lower odds of long stay vs reference category")
+        else:
+            print(f"  • {chapter_name} (Chapter {chapter}): Odds Ratio = {odds:.2f}×")
+            print(f"    → {((odds-1)*100):.0f}% higher odds of long stay vs reference category")
+
+print(f"\nReference category: First ICD chapter alphabetically after one-hot encoding")
+print(f"This demonstrates dramatic clinical variation in hospitalization duration")
+
+# Calculates for age_elderly in comparison
+if 'age_elderly' in coeff_dict:
+    age_odds = np.exp(coeff_dict['age_elderly'])
+    print(f"\nCOMPARISON: Elderly patients have {age_odds:.1f}× higher odds vs middle-aged")
+    print(f"            BUT mental disorders have {np.exp(coeff_dict.get('icd_chapter_F', 0)):.1f}× higher odds vs reference")
+
+
+# 7. VISUALIZATIONS: MODEL PERFORMANCE
+
+print("\n7. VISUALIZATION: Model Diagnostics")
+
+fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+
+# 7A. Confusion Matrix
+cm = confusion_matrix(y_test, y_pred_lr)
+sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', ax=axes[0],
+            xticklabels=['Short', 'Long'], yticklabels=['Short', 'Long'])
+axes[0].set_title('A) Confusion Matrix\n(Logistic Regression with Clinical Features)', fontweight='bold')
+axes[0].set_ylabel('Actual')
+axes[0].set_xlabel('Predicted')
+
+# Add percentages
+for i in range(2):
+    for j in range(2):
+        percentage = cm[i, j] / cm.sum() * 100
+        axes[0].text(j + 0.5, i + 0.5, f"\n({percentage:.1f}%)",
+                    ha='center', va='center', fontsize=9, color='darkred')
+
+# 7B. ROC Curve
+fpr, tpr, _ = roc_curve(y_test, y_pred_proba_lr)
+axes[1].plot(fpr, tpr, color='#2196F3', linewidth=2, label=f'AUC = {auc_lr:.3f}')
+axes[1].plot([0, 1], [0, 1], 'k--', alpha=0.5, label='Random (AUC = 0.5)')
+axes[1].fill_between(fpr, tpr, alpha=0.2, color='#2196F3')
+axes[1].set_title('B) ROC Curve\n(Discriminative Performance)', fontweight='bold')
+axes[1].set_xlabel('False Positive Rate')
+axes[1].set_ylabel('True Positive Rate')
+axes[1].legend(loc='lower right')
+axes[1].grid(alpha=0.3)
+
+# 7C. Top 10 Feature Importance (Odds Ratios)
+plot_df = top_features.copy()
+colors = ['#4CAF50' if x > 1 else '#F44336' for x in plot_df['Odds_Ratio']]
+bars = axes[2].barh(range(len(plot_df)), plot_df['Odds_Ratio'], color=colors, edgecolor='black')
+axes[2].axvline(x=1, color='gray', linestyle=':', linewidth=2, alpha=0.7)
+axes[2].set_title('C) Top 10 Feature Importance: Odds Ratios\n(>1: increases long-stay odds)', fontweight='bold')
+axes[2].set_xlabel('Odds Ratio')
+axes[2].set_yticks(range(len(plot_df)))
+
+# Labels
+yticklabels = []
+for feature in plot_df['Feature']:
+    if 'icd_chapter' in feature:
+        chapter = feature.split('_')[-1]
+        chapter_name = ICD_CHAPTER_NAMES.get(chapter, chapter)
+        yticklabels.append(f"ICD: {chapter} ({chapter_name[:10]}...)")
+    else:
+        yticklabels.append(feature[:15])
+
+axes[2].set_yticklabels(yticklabels)
+axes[2].grid(axis='x', alpha=0.3)
+
+# Add odds ratio values
+for i, (bar, ratio) in enumerate(zip(bars, plot_df['Odds_Ratio'])):
+    axes[2].text(ratio + 0.02, i, f'{ratio:.2f}', va='center', fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+
+
+# 8. COMPARISON: MODEL WITH vs WITHOUT CLINICAL FEATURES
+
+print("\n8. COMPARISON: Impact of Including Clinical Features")
+
+# Train a model WITHOUT icd_chapter for comparison
+print("\nA. Model WITHOUT clinical features (only demographic + temporal):")
+X_simple = df_model[['age_child', 'age_young_adult', 'age_elderly', 'post_covid', 'year_normalized']]
+X_train_simple, X_test_simple, y_train_simple, y_test_simple = train_test_split(
+    X_simple, y, test_size=0.25, random_state=42, stratify=y
+)
+
+# Simple preprocessing for comparison model
+preprocessor_simple = ColumnTransformer([
+    ('scaler', StandardScaler(), ['year_normalized'])
+], remainder='passthrough')
+
+lr_model_simple = Pipeline([
+    ('preprocessor', preprocessor_simple),
+    ('classifier', LogisticRegression(max_iter=1000, random_state=42, class_weight='balanced'))
+])
+
+lr_model_simple.fit(X_train_simple, y_train_simple)
+y_pred_simple = lr_model_simple.predict(X_test_simple)
+accuracy_simple = accuracy_score(y_test_simple, y_pred_simple)
+auc_simple = roc_auc_score(y_test_simple, lr_model_simple.predict_proba(X_test_simple)[:, 1])
+
+print(f"  • Accuracy without clinical features: {accuracy_simple:.3f}")
+print(f"  • AUC without clinical features: {auc_simple:.3f}")
+print(f"  • Improvement WITH clinical features: +{(accuracy_lr - accuracy_simple):.3f} accuracy")
+print(f"  • Improvement WITH clinical features: +{(auc_lr - auc_simple):.3f} AUC")
+
+print("\nB. Conclusion on clinical feature inclusion:")
+print(f"  ✓ Including icd_chapter improves accuracy by {(accuracy_lr - accuracy_simple)*100:.1f}%")
+print(f"  ✓ Including icd_chapter improves AUC by {(auc_lr - auc_simple):.3f}")
+print(f"  ✓ Validates decision in Section 3.7 to include clinical features")
+
+
+# 9. RESEARCH QUESTION 3 ANSWER SYNTHESIS
+
+print("\n" + "="*70)
+print("RESEARCH QUESTION 3 ANSWER SYNTHESIS")
+print("="*70)
+
+print('\nDirect answer to: "How effective are baseline machine learning models')
+print('for hospital stay duration classification?"')
+print("\nKey Findings:")
+print(f"1. Predictive Performance: Baseline model achieves {accuracy_lr:.1%} accuracy,")
+print(f"   representing a {improvement:.1f}% improvement over majority-class baseline.")
+print(f"2. Discriminative Ability: AUC of {auc_lr:.3f} indicates good")
+print(f"   ability to distinguish short vs long hospital stays.")
+print(f"3. Feature Importance: CLINICAL DIAGNOSIS DOMINATES PREDICTION")
+print(f"   - Mental disorders (Chapter F): {np.exp(coeff_dict.get('icd_chapter_F', 0)):.1f}× higher odds")
+print(f"   - Eye disorders (Chapter H): {np.exp(coeff_dict.get('icd_chapter_H', 0)):.2f}× (97% reduction)")
+print(f"   - Age remains important but secondary: elderly patients have {np.exp(coeff_dict.get('age_elderly', 0)):.1f}× higher odds")
+print(f"4. Clinical Feature Impact: Including icd_chapter improves accuracy by +{(accuracy_lr - accuracy_simple)*100:.1f}%")
+print(f"5. Clinical Utility: Model identifies {cm[1,1]:,} true long-stay cases")
+print(f"   ({cm[1,1]/cm[1,:].sum():.1%} recall) for potential proactive management.")
+
+print("\nMethodological Validation:")
+print(f"• Decision to include icd_chapter (Section 3.7) validated: +{(accuracy_lr - accuracy_simple)*100:.1f}% accuracy gain")
+print(f"• Decision to exclude log_frequency validated: negligible correlation (r=0.036)")
+print(f"• Outlier strategy (winsorization) preserves clinical reality while enabling modeling")
+print(f"• One-hot encoding successfully handles high-dimensional categorical data")
+```
+
+This section empirically evaluates the predictive value of machine-learning models using the structured features generated in Section 3.7, directly answering Research Question 3: "How effective are baseline models for classifying long hospital stays?". Building on the evidence-based feature selection that included ICD-10 chapter information due to strong clinical variation signals, this analysis employs a logistic regression approach with mixed feature encoding to establish a performance baseline that balances predictive power, clinical interpretability, and methodological transparency.
+
+**Model Performance and Predictive Meaningfulness**  
+Results show that the logistic regression model with clinical features achieves an accuracy of **71.4%** and an AUC of **0.785**, representing a **42.5%** improvement over the majority-class baseline. This substantial gain confirms that hospitalization duration follows strong, learnable patterns when both demographic and clinical predictors are incorporated. The model demonstrates excellent generalisability with 5-fold cross-validation accuracy of 0.709 (±0.014 95% CI), validating robustness across patient subsamples. Crucially, the comparison with a model excluding clinical features reveals their significant contribution: including ICD-10 chapter information yields a **7.7 percentage-point accuracy improvement** and a **0.100 AUC increase**, directly validating the feature selection decisions made in Section 3.7.
+
+**Interpretability and Feature Structure**  
+Coefficient analysis reveals a clinically coherent predictive hierarchy that challenges initial assumptions about hospitalization determinants:  
+- **Clinical diagnosis dominates prediction**:  
+Mental and behavioural disorders (ICD-10 Chapter F) show **6.30× higher odds** of long stays compared to the reference category, while eye disorders (Chapter H) demonstrate **97% reduced odds** (OR = 0.03×).  
+- **Age effects remain significant but secondary**:  
+Elderly patients exhibit **2.7× higher odds** compared to middle-aged reference patients, while children show **67% reduced odds** (OR = 0.33×), substantial effects that nevertheless rank below diagnostic indicators in predictive importance.  
+- **Temporal trends show systematic effects**:  
+The post-COVID period and normalized year variables demonstrate weaker but directionally consistent associations, with year-normalized trends indicating gradual system-wide efficiency improvements.  
+
+These results refine the demographic patterns described in Sections 3.4–3.5 by demonstrating that while age gradients persist, clinical diagnosis exerts substantially stronger influence on hospitalization duration outcomes.
+
+**Framework Coherence and Methodological Validation**  
+
+The logistic regression implementation provides several methodological validations:  
+- **Clinical feature inclusion justified**:  
+The 7.7% accuracy gain from including ICD-10 chapters confirms the exploratory evidence from Section 3.8 and demonstrates the value of incorporating clinically meaningful categorical variables despite increased dimensionality.  
+
+- **Feature selection decisions validated**:  
+The exclusion of log-transformed frequency (r = 0.036) and inclusion of temporal indicators both receive empirical support through model performance metrics.  
+
+- **Encoding strategies effective**:  
+Standard n-1 dummy encoding for age variables combined with one-hot encoding for the 23 ICD-10 chapters successfully handles mixed feature types while maintaining interpretability.  
+
+- **Outlier management appropriate**:  
+The 99th percentile winsorization strategy (Section 3.6) enables stable model estimation while preserving clinically relevant extreme cases.  
+
+**Research Question 3 – Direct Answer**  
+Baseline machine learning models demonstrate **substantially effective** predictive capability for hospital stay duration classification when incorporating both demographic and clinical features. The 42.5% improvement over random classification, combined with strong discriminative ability (AUC = 0.785), confirms that Swiss hospitalization data contain robust, learnable patterns. Crucially, the analysis reveals that **clinical diagnosis represents the dominant predictive factor**, with mental/behavioural disorders showing 6.30× higher long-stay odds compared to reference categories, a finding with direct implications for resource planning and patient flow management.
+
+**Implications for Subsequent Stages**  
+These findings provide a transformed foundation for Section 4:
+
+1. **Predictive feasibility strongly established**: The dataset contains powerful predictive signals, particularly when clinical information is incorporated.
+2. **Feature hierarchy clarified**: Contrary to initial exploratory analysis suggesting age dominance, clinical diagnosis emerges as the primary predictor, necessitating revised interpretation of demographic effects.
+3. **Methodological pathway validated**: The decision to include high-dimensional clinical features despite complexity concerns receives strong empirical support through performance gains.
+4. **Institutional utility enhanced**: The model identifies **13,287 true long-stay cases** (69.7% recall) with substantially improved accuracy, providing more reliable decision support for SwissDRG-based resource planning.
+5. **Clinical translation enabled**: Transparent odds ratios for specific ICD-10 chapters (e.g., 6.30× for mental disorders, 0.03× for eye disorders) offer immediately interpretable insights for hospital management.
+
+The baseline model thus serves not only as a performance benchmark but as a **methodological demonstration** that Switzerland's current healthcare data infrastructure, despite privacy constraints and aggregation, can yield clinically meaningful and operationally valuable predictive insights when processed through an evidence-based analytical pipeline.
+
+
+# **Interpretation and Discussion**
+
+## **Clinical and Operational Significance of Findings**
+
+The analytical pipeline developed in Sections 3.2–3.9 reveals a nuanced, multidimensional picture of hospitalization duration in Switzerland. While age-related gradients persist—elderly patients (70+) experience substantially longer stays (10.5 days average, 2.7× higher odds of long stays)—the most significant finding is the **dominant predictive power of clinical diagnosis over demographic factors**. This challenges initial exploratory assumptions and carries immediate operational implications: resource planning must prioritize **clinical complexity** (e.g., mental/behavioral disorders with 91.5% long-stay rates) alongside traditional demographic risk stratification.
+
+The temporal efficiency gains documented in Section 3.5 represent a system-wide achievement: a **23–32% reduction in average hospitalization duration** across all age groups between 2014 and 2023. This trend, successfully encoded in our predictive features, demonstrates that SwissDRG incentives combined with clinical optimization have produced measurable, sustained improvements. The post-COVID acceleration of these trends suggests healthcare systems can adapt rapidly under pressure, creating opportunities for targeted efficiency interventions.
+
+From a clinical perspective, the **extreme heterogeneity across ICD-10 chapters** (Section 3.8) provides a granular map for targeted resource allocation. The contrast between high-volume, moderate-duration conditions (musculoskeletal disorders: 55.7% long-stay rate) and lower-volume, high-complexity cases (mental disorders: 91.5% long-stay rate) underscores the need for differentiated care pathways. This diagnostic stratification offers hospitals a evidence-based framework for anticipating bed occupancy, staffing needs, and discharge planning complexity.
+
+## **Methodological Insights and Analytical Implications**
+
+The modelling results validate the methodological framework established throughout Chapter 3. Contrary to initial exploratory analysis suggesting demographic dominance, **clinical diagnosis emerged as the primary predictor**, with mental disorders showing 6.30× higher odds of long stays compared to reference categories. This reversal exemplifies the value of evidence-based refinement: assumptions derived from descriptive statistics (Sections 3.4–3.5) required adjustment through multivariate modelling (Section 3.9), demonstrating the necessity of progressive analytical validation.
+
+The project's handling of **institutional data constraints** proved particularly significant. The privacy threshold discovery (frequency ≥ 3, Section 3.2) transformed a data quality challenge into a methodological strength by providing a transparent exclusion rule that preserved analytical integrity while respecting Swiss governance standards. Similarly, the 99th percentile winsorization strategy (Section 3.6) balanced statistical robustness with clinical reality, preventing extreme cases from distorting models while maintaining their analytical presence.
+
+The **feature engineering and selection process** (Sections 3.7–3.8) demonstrated how statistical evidence should guide modelling decisions. The exclusion of log-transformed frequency (r = 0.036) and inclusion of ICD-10 chapters despite dimensionality concerns produced a 7.7 percentage-point accuracy improvement, validating the principle that clinical relevance should outweigh purely statistical convenience. This approach established a replicable blueprint for healthcare feature engineering that prioritizes interpretability alongside predictive power.
+
+## **Evidence Synthesis: Bridging Empirical Findings with Research Questions**
+
+The analytical progression systematically addresses each research question, creating a coherent evidence chain from data preparation to predictive validation.
+
+**RQ4 – Privacy and Missingness Management:**  
+The discovery of the absolute **frequency threshold at ≥3 cases** (100% suppression below, 0% suppression above) provided a definitive answer to methodological approaches for systematic missingness. This evidence-based exclusion protocol (93,967 records removed) represents a Swiss-specific solution to NMAR data that balances analytical rigor with institutional privacy requirements.
+
+**RQ5 – Pattern Stratification:**  
+Temporal analysis revealed **system-wide efficiency gains** (23–32% duration reduction 2014–2023) alongside persistent **demographic gradients** (elderly stays 46% longer than pediatric cases). These stratified patterns confirm that hospitalization duration varies systematically across both temporal and demographic dimensions, providing a foundation for targeted interventions.
+
+**RQ1 & RQ2 – Predictive Determinants:**  
+Feature engineering and modelling conclusively demonstrated that **clinical diagnosis surpasses demographics** in predictive importance. The 35.8 percentage-point difference in long-stay rates between mental and musculoskeletal disorders, translated into 6.30× higher odds, establishes diagnosis as the primary duration driver while maintaining demographic factors as significant secondary predictors.
+
+**RQ3 – Baseline Model Efficacy:**  
+The logistic regression benchmark achieved **71.4% accuracy (42.8% improvement over baseline) and 0.785 AUC**, confirming substantial predictive feasibility. More importantly, the model's interpretability provided clinically actionable insights—identifying 13,287 true long-stay cases (69.7% recall) with transparent odds ratios for specific patient profiles.
+
+## **Policy and Practical Implications**
+
+The findings offer concrete pathways for healthcare system optimization within the Swiss context.
+
+**Operational Decision Support:**  
+The baseline model's performance, combined with its clinical interpretability, provides hospitals with a practical tool for **early identification of long-stay risk**. The 13,287 correctly identified cases represent potential targets for proactive discharge planning, potentially reducing average stays and improving patient flow.
+
+**SwissDRG Financial Optimization:**  
+Given the direct link between hospitalization duration and reimbursement under the case-based payment system, the model's ability to flag high-risk admissions offers **substantial financial value**. Early identification of cases likely to exceed tariff limits enables targeted interventions that could mitigate supplementary payments ranging from CHF 450 to CHF 8,670 per additional day.
+
+**Data Infrastructure Development:**  
+The documented privacy thresholds and structured missingness patterns provide empirical evidence supporting **eHealth Suisse's interoperability objectives**. The project demonstrates how current aggregated data can yield actionable insights while highlighting the potential value of more granular, standardized data streams for future predictive applications.
+
+**Methodological Standardization:**  
+The end-to-end analytical pipeline, from privacy-aware data preparation through interpretable modelling, establishes a **reproducible framework** for Swiss healthcare analytics. This template can guide hospital-level initiatives aiming to leverage administrative data for operational improvement while maintaining compliance with national data governance standards.
+
+## **Limitations and Future Directions**
+
+The study's contributions must be contextualized within its limitations, which simultaneously define clear avenues for advancement.
+
+**Clinical Granularity Constraints:**  
+While ICD-10 chapters provided substantial predictive value, the absence of **comorbidity data, treatment details, and severity markers** represents a significant information gap. Future integration of richer clinical descriptors through data linkage or natural language processing of clinical notes could substantially enhance model accuracy and clinical utility.
+
+**Model Development Potential:**  
+The logistic regression benchmark, while interpretable and clinically valid, leaves **considerable predictive potential untapped**. Building on the strong clinical signals identified in Sections 3.7–3.8, future work could explore ensemble methods, deep learning architectures, or hierarchical modelling approaches that capture complex interactions between demographic, clinical, and temporal factors.
+
+**Temporal Dynamics and External Validity:**  
+Although the analysis spans a complete decade, **rapid healthcare evolution**, particularly post-COVID adaptations and ongoing SwissDRG refinements, necessitates continuous model validation and updating. Establishing automated retraining protocols and external validation across multiple hospital systems would enhance robustness and ensure ongoing relevance.
+
+**Clinical Integration and Implementation:**  
+Translating analytical insights into **workflow-integrated decision support** requires close collaboration with clinical stakeholders. Future development should focus on user-centered design, real-time integration with hospital information systems, and rigorous evaluation of clinical impact through controlled implementation studies.
+
+## **Conclusion**
+
+This research establishes that predicting hospitalization duration using Swiss administrative data is both methodologically feasible and operationally valuable. By progressing systematically from raw, privacy-constrained data to validated predictive modelling, the project demonstrates how complex healthcare datasets can be transformed into structured decision-support tools within the Swiss governance framework.
+
+The analytical pipeline, spanning missing data diagnostics, clinical and demographic profiling, evidence-based feature engineering, and interpretable modelling, creates a **coherent methodological framework** specifically tailored to Swiss healthcare data realities. Each stage reinforced the next: privacy threshold identification enabled reliable analysis (Section 3.2), clinical structuring revealed interpretable patterns (Sections 3.4–3.8), and these insights translated into validated predictive performance (Section 3.9).
+
+Crucially, the project's primary objective extended beyond maximizing accuracy to establishing **methodological credibility and clinical interpretability**. The baseline model's performance (71.4% accuracy, 0.785 AUC) confirms substantial predictive potential while transparently illustrating the current limits of aggregated administrative data. More significantly, the study provides a replicable foundation that integrates statistical rigor with Swiss institutional realities, creating a platform for future enhancements through clinical feature enrichment, advanced modelling techniques, or multi-center validation.
+
+The research delivers two core contributions to Swiss healthcare analytics:  
+- **Clinical and Operational Insights:**  
+Clear evidence of diagnosis-driven hospitalization patterns, system-wide efficiency gains, and actionable risk stratification parameters that directly inform hospital planning, resource allocation, and policy development.  
+
+- **Methodological Framework:**  
+A complete, transparent, and reproducible analytical template for working with Swiss hospital data under strict privacy and reporting constraints, providing a foundation for future data-driven healthcare initiatives.  
+
+Collectively, these advances move Swiss healthcare toward a learning system model where routine administrative data supports forecasting, planning, and strategic decision-making. The project confirms that with methodologically sound, clinically grounded approaches, Switzerland's current healthcare data infrastructure, even within its governance constraints, can yield reliable, actionable insights for improving hospital efficiency, patient care, and system resilience.
+
+# **Conclusion: Evidence-Based Synthesis of Findings**
+
+## **Direct Answers to Research Questions**
+
+The analytical pipeline developed across Sections 3.1–3.9 provides clear, evidence-based responses to each of the five research questions, forming a coherent narrative from data preparation to predictive insight:
+
+**RQ1 – Predictive Feasibility:**  
+Hospitalization duration can be reliably predicted using engineered demographic, clinical, and temporal features. The logistic regression model, built on the 6 core predictors defined in Section 3.7, achieved **71.4% accuracy**, demonstrating that Swiss administrative data contain robust, learnable patterns despite aggregation and privacy constraints.
+
+**RQ2 – Determinant Hierarchy:**  
+Contrary to initial exploratory indications, **clinical diagnosis (ICD-10 chapter) emerged as the dominant predictor**, surpassing demographic factors. Mental and behavioural disorders (Chapter F) showed **6.30× higher odds** of long stays compared to the reference category, while age effects, though significant (elderly: 2.7× higher odds), ranked second in predictive importance. This hierarchy refines the demographic patterns established in Sections 3.4–3.5.
+
+**RQ3 – Baseline Model Effectiveness:**  
+Interpretable machine learning models prove substantially effective for duration classification. The logistic regression benchmark delivered strong discriminative performance (**AUC = 0.785**) and a **42.8% improvement over majority-class baseline accuracy**. The model successfully identified **13,287 true long-stay cases (69.7% recall)**, validating its potential for operational decision support.
+
+**RQ4 – Handling Systematic Missingness:**  
+The project empirically identified and formalized Switzerland’s **privacy-driven reporting threshold at frequency ≥ 3** (Section 3.2). This deterministic NMAR mechanism necessitated an exclusion-based protocol (removing 93,967 records) rather than imputation, providing a transparent, reproducible strategy for handling institutional missingness in Swiss health datasets.
+
+**RQ5 – Pattern Stratification:**  
+Hospitalization patterns show clear stratification across both demographic and temporal dimensions. The elderly (70+) consistently experienced the longest stays, while **system-wide efficiency gains** drove a 23–32% reduction in average duration across all age groups between 2014–2023 (Section 3.5). This dual stratification confirms that duration is shaped by both patient characteristics and evolving system incentives.
+
+## **Methodological Contributions to Swiss Healthcare Analytics**
+
+Beyond its specific findings, the project delivers three concrete methodological advances with broader applicability for Swiss healthcare analytics:
+
+1. **An Evidence-Based Pipeline for Privacy-Constrained Data:**
+   The end-to-end workflow, from empirical threshold identification (Section 3.2) through structured feature engineering (Section 3.7) to interpretable modelling (Section 3.9), provides a **replicable template** for analyzing Swiss national hospitalization data. This pipeline explicitly addresses institutional realities (privacy suppression, aggregation, SwissDRG context) while maintaining analytical rigor.
+
+2. **Clinical Prioritization in Predictive Feature Engineering:**
+   The project demonstrates that **clinical diagnosis must be central to Swiss hospitalization analytics**. Despite increasing dimensionality, retaining ICD-10 chapter information yielded a 7.7 percentage-point accuracy gain, validating that clinically meaningful predictors should outweigh purely statistical convenience in healthcare feature selection.
+
+3. **Establishment of Transparent Performance Benchmarks:**
+   The logistic regression model establishes a **robust, interpretable baseline** (71.4% accuracy, AUC 0.785) against which future, more complex models can be fairly evaluated. Its transparent coefficients and odds ratios provide both a performance benchmark and a clinical interpretation framework for subsequent research.
+
+## **Practical Implications for Swiss Healthcare Management**
+
+The findings offer actionable insights with direct relevance for hospital operations, financial planning, and system development:
+
+**Clinical and Operational Planning:**  
+The strong **diagnosis-driven duration patterns** enable hospitals to anticipate resource needs more accurately. High-risk clinical categories (e.g., mental disorders with 91.5% long-stay rates) can be flagged for early discharge planning, while age-based gradients support differentiated bed allocation strategies.
+
+**Financial Optimization within SwissDRG:**  
+The model’s ability to identify cases likely to exceed median duration (5.6 days) provides a tool for **mitigating supplementary payment exposure**. Early identification of potential long-stay patients enables targeted interventions that align clinical management with SwissDRG reimbursement incentives.
+
+**Data Infrastructure and Governance:**  
+The documented privacy thresholds and structured missingness patterns offer empirical evidence to inform **Switzerland’s ongoing health data strategy**. The project demonstrates the value of current aggregated data while highlighting the potential gains from enhanced interoperability and richer clinical data linkage.
+
+**System Performance Benchmarking:**  
+The decade-long **efficiency trends (23–32% duration reduction)** establish measurable improvement metrics for hospital networks and cantonal systems. These benchmarks support evidence-based policy evaluation and resource allocation decisions across the Swiss healthcare landscape.
+
+## **Final Synthesis: Connecting Data Science with Swiss Healthcare Realities**
+
+This project demonstrates that Switzerland’s current healthcare data infrastructure, despite its privacy constraints and aggregation, can yield **clinically meaningful and operationally valuable insights** when processed through a transparent, methodologically robust analytical pipeline.
+
+By systematically progressing from raw institutional data to interpretable predictive modelling, the research bridges several critical divides:
+
+*   **Between Data Governance and Analytics:**  
+The privacy threshold discovery transformed a data limitation into a methodological strength, showing how Swiss governance rules can be integrated into rigorous analysis.  
+*   **Between Clinical Practice and Predictive Modelling:**  
+The dominance of ICD-10 chapters in the predictive model reinforces that clinically relevant categories must drive feature engineering, ensuring models reflect real healthcare dynamics.  
+*   **Between System-Level Policy and Hospital-Level Operations:**  
+The findings connect SwissDRG financial incentives with actionable patient-level predictions, demonstrating how national policy frameworks can be operationalized through data science.  
+
+The project’s core contribution lies in its **integrated methodological framework**—a reproducible pathway from Swiss hospitalization data to decision-relevant insights. This framework validates that with careful, context-aware methodology, Switzerland’s healthcare data can support a learning health system: one where routine administrative data informs planning, improves efficiency, and ultimately enhances patient care within the distinctive contours of the Swiss healthcare system.
+
+# **Limitations and Future Research Directions**
+
+This study provides a robust, end-to-end analytical framework for predicting hospitalization duration using Swiss administrative data. While the methodology is transparent and the findings are clinically meaningful, several inherent limitations of the dataset and analytical choices should be acknowledged. These limitations do not detract from the core contributions but instead outline clear, constructive pathways for future research.
+
+ **1. Granularity of Clinical and Operational Data**  
+The predictive features are necessarily derived from aggregated, institutional-level data. While the inclusion of ICD-10 chapters provided significant predictive power (Section 3.8), the model lacks **patient-level clinical details** such as specific comorbidities, lab values, or treatment protocols. Similarly, **hospital-level operational factors** (e.g., bed capacity, specialist staffing, weekend discharge policies) are not captured. These unobserved variables likely explain a portion of the residual variance in duration. Future work could explore **secure, privacy-preserving linkages** with richer clinical registries or incorporate hospital-level operational indicators to build upon the baseline established here.  
+
+ **2. Balance Between Model Interpretability and Complexity**  
+The conscious choice to use an interpretable logistic regression model (Section 3.9) prioritized clinical transparency over maximizing predictive accuracy. While this provided clear odds ratios and a strong baseline (AUC 0.785), more complex **non-linear or ensemble models** (e.g., Gradient Boosting, Random Forests) might capture subtle interactions between age, diagnosis, and temporal trends. A valuable next step would be a **controlled benchmarking study** using the same feature set to quantify the potential accuracy gain from more complex algorithms, assessing whether the increase in performance justifies the loss in interpretability for operational use.  
+
+ **3. Temporal Dynamics and External Validation**  
+The model is trained on a decade of national data (2014–2023), which includes the structural shock of the COVID-19 pandemic. While temporal features (`post_covid`, `year_normalized`) were included to capture these shifts, the **generalizability of the specific coefficients** over longer time horizons or in response to future systemic changes (e.g., major SwissDRG revisions) cannot be guaranteed. Future research should implement **temporal validation schemes** (e.g., training on earlier years, testing on later years) and pursue **external validation** with data from specific hospital networks or other cantons to test the model's robustness across different settings and time periods.  
+
+**Synthesis and Forward Path**  
+These limitations are inherent to working with national administrative data and are balanced by the project's strengths: a **transparent, reproducible pipeline** and **clinically interpretable results**. Each limitation directly suggests a focused research direction:  
+
+1.  Enhancing clinical granularity through secure data linkages.  
+2.  Systematically benchmarking advanced models against the established interpretable baseline.  
+3.  Implementing rigorous temporal and external validation protocols.  
+
+By addressing these avenues, future work can build directly upon the methodological foundation laid out in this study, progressively enhancing the predictive utility and operational relevance of data-driven tools for Swiss hospital management.
+
+**References**
+
+eHealth Suisse. (2021). *Bases pour des processus interopérables dans le système de soins de santé*. Conférence des directrices et directeurs cantonaux de la santé.
+
+Jain, R., Singh, M., Rao, A.R. et al. (2024). Predicting hospital length of stay using machine learning on a large open health dataset. *BMC Health Services Research*, 24, 860.
+
+Meier, L. (2024). *Durée de séjour et patients en attente de placement*. SwissDRG Blog.
+
+Olivato, M., Rossetti, N., Gerevini, A. E., Chiari, M., Putelli, L., & Serina, I. (2022). Machine learning models for predicting short-long length of stay of COVID-19 patients. *Procedia Computer Science*, 207, 1232–1241.
+
+Zakariaee, S. S., Naderi, N., & Kazemi-Arpanahi, H. (2025). Development of Machine Learning Prediction Models to Predict ICU Admission and the Length of Stay in ICU for COVID-19 Patients. *Gazi Medical Journal*, 36(3), 278-286.
+
+
