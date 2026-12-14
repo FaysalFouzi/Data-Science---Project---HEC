@@ -12,7 +12,7 @@ A data-driven framework for Swiss healthcare: predicting whether a hospital stay
 |---|---|
 | [`final_X.qmd`](final_X.qmd) | Full report with all the Python code (Quarto) |
 | [`final_X.html`](final_X.html) | Rendered report: open it in a browser to read the analysis with charts (code folded) |
-| [`Predictive_Modeling_of_Hospital_Stay_Durations_-_Group_X_-_PPT.pdf`](Predictive_Modeling_of_Hospital_Stay_Durations_-_Group_X_-_PPT.pdf) | Final presentation (14 slides) |
+| [Final presentation](Predictive%20Modeling%20of%20Hospital%20Stay%20Durations%20-%20Group%20X%20-%20PPT.pdf) | Final presentation (14 slides) |
 | [`su-f-14.04.01.02-ICD.zip`](su-f-14.04.01.02-ICD.zip) | Dataset (Swiss Federal Statistical Office), zipped |
 
 To run the report, unzip the dataset next to `final_X.qmd` and render it with Quarto (Python: pandas, numpy, matplotlib, seaborn, scikit-learn).
